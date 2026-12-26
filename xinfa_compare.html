@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>心法号码波色·生肖·五行速查助手</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      
+      --red-ball: radial-gradient(circle at 32% 32%, #ff6b6b 0%, #ee0979 55%, #990033 100%);
+      --blue-ball: radial-gradient(circle at 32% 32%, #4facfe 0%, #0072ff 60%, #003b8e 100%);
+      --green-ball: radial-gradient(circle at 32% 32%, #43e97b 0%, #38ef7d 55%, #0b843d 100%);
+
+      --wuxing-jin: #f59e0b;
+      --wuxing-mu: #10b981;
+      --wuxing-shui: #0ea5e9;
+      --wuxing-huo: #ef4444;
+      --wuxing-tu: #d97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* 头部 */
+    header {
+      text-align: center;
+      padding: 12px 0 6px;
+    }
+
+    header h1 {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      background: linear-gradient(135deg, #38ef7d, #11998e, #00d2ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* 卡片容器通用 */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+    }
+
+    /* 输入区域 */
+    .input-group label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 90px;
+      background: #0f172a;
+      border: 1.5px solid #334155;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 16px;
+      padding: 12px 14px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    textarea:focus {
+      border-color: #38ef7d;
+      box-shadow: 0 0 0 3px rgba(56, 239, 125, 0.15);
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .left-actions, .right-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      outline: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 9px 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.45);
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: #e2e8f0;
+    }
+    .btn-secondary:hover {
+      background: #475569;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #475569;
+      color: var(--text-muted);
+    }
+    .btn-outline:hover {
+      color: #fff;
+      border-color: #94a3b8;
+    }
+
+    .toggle-sort {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-sort input {
+      accent-color: #10b981;
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    /* 统计看板 */
+    .stats-card {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      background: #162032;
+      border-radius: 14px;
+      padding: 14px 18px;
+      border: 1px solid #283548;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .badge-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .badge-red { background: rgba(238, 9, 121, 0.2); color: #ff6b8b; border: 1px solid rgba(238, 9, 121, 0.3); }
+    .badge-blue { background: rgba(0, 114, 255, 0.2); color: #60a5fa; border: 1px solid rgba(0, 114, 255, 0.3); }
+    .badge-green { background: rgba(56, 239, 125, 0.2); color: #4ade80; border: 1px solid rgba(56, 239, 125, 0.3); }
+
+    /* 视图切换 Tabs */
+    .view-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 10px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .tab-btn.active {
+      background: #334155;
+      color: #fff;
+    }
+
+    /* 视觉球展示区域 (卡片流) */
+    .balls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 16px;
+    }
+
+    .ball-card {
+      background: #172033;
+      border: 1px solid #2d3c54;
+      border-radius: 14px;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .ball-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+      border-color: #475569;
+    }
+
+    /* 立体圆球 */
+    .lotto-ball {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      position: relative;
+      user-select: none;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.4);
+    }
+
+    .lotto-ball.red {
+      background: var(--red-ball);
+      box-shadow: 0 6px 16px rgba(238, 9, 121, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.4);
+    }
+
+    .lotto-ball.blue {
+      background: var(--blue-ball);
+      box-shadow: 0 6px 16px rgba(0, 114, 255, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.4);
+    }
+
+    .lotto-ball.green {
+      background: var(--green-ball);
+      box-shadow: 0 6px 16px rgba(56, 239, 125, 0.3), inset 0 2px 4px rgba(255, 255, 255, 0.4);
+    }
+
+    /* 标签信息 */
+    .ball-tags {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .tag {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .tag-shengxiao {
+      background: #253349;
+      color: #e2e8f0;
+      border: 1px solid #3b4c68;
+    }
+
+    .tag-wuxing-金 { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .tag-wuxing-木 { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .tag-wuxing-水 { background: rgba(14, 165, 233, 0.18); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.4); }
+    .tag-wuxing-火 { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .tag-wuxing-土 { background: rgba(217, 119, 6, 0.18); color: #f59e0b; border: 1px solid rgba(217, 119, 6, 0.4); }
+
+    /* 分类折叠/分组视图 */
+    .group-section {
+      margin-bottom: 16px;
+    }
+    .group-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 表格模式 */
+    .result-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .result-table th {
+      background: #162032;
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 10px;
+      border-bottom: 1px solid #334155;
+    }
+
+    .result-table td {
+      padding: 10px;
+      border-bottom: 1px solid #233147;
+    }
+
+    .result-table tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* 空状态提示 */
+    .empty-state {
+      text-align: center;
+      padding: 40px 10px;
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+
+    /* 折叠全部对照表 */
+    .accordion-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .accordion-header h3 {
+      font-size: 15px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .accordion-body {
+      display: none;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #334155;
+    }
+
+    .accordion-body.open {
+      display: block;
+    }
+
+    .all-49-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      gap: 8px;
+    }
+
+    .mini-ball-chip {
+      background: #111a28;
+      border-radius: 8px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid #233147;
+      font-size: 12px;
+    }
+
+    .mini-ball {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 11px;
+      color: #fff;
+    }
+
+    /* 响应式适配 */
+    @media (max-width: 600px) {
+      .balls-grid {
+        grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+        gap: 10px;
+      }
+      .lotto-ball {
+        width: 46px;
+        height: 46px;
+        font-size: 18px;
+      }
+      .card {
+        padding: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>心法号码对照助手</h1>
+    <p>输入号码即刻呈现【波色 · 生肖 · 五行】规律</p>
+  </header>
+
+  <!-- 输入面板 -->
+  <div class="card">
+    <div class="input-group">
+      <label for="numInput">输入一组或任意号码（支持空格、逗号、顿号、换行，随便粘贴）：</label>
+      <textarea id="numInput" placeholder="例如：01 08 15 26 49 或者直接粘贴号码序列..."></textarea>
+    </div>
+
+    <div class="action-bar">
+      <div class="left-actions">
+        <button class="btn-primary" onclick="processInput()">⚡ 立即解析</button>
+        <button class="btn-secondary" onclick="clearInput()">清空</button>
+        <button class="btn-outline" onclick="loadSample(1)">示例1 (特码组合)</button>
+        <button class="btn-outline" onclick="loadSample(2)">示例2 (连号测试)</button>
+      </div>
+      <div class="right-actions">
+        <label class="toggle-sort">
+          <input type="checkbox" id="sortAsc" onchange="processInput()"> 按号码升序排列
+        </label>
+        <label class="toggle-sort">
+          <input type="checkbox" id="dedup" checked onchange="processInput()"> 自动去重
+        </label>
+        <button class="btn-outline" onclick="copyResults()">📋 复制文本结果</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 统计概要栏 -->
+  <div class="stats-card" id="statsBar">
+    <div class="stat-item">
+      <span class="stat-label">所查号码总数</span>
+      <span class="stat-val" id="statTotal">0 个</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">波色比例</span>
+      <div class="stat-val" style="font-size:13px; gap:4px; flex-wrap:wrap;" id="statWave">
+        <span class="badge-pill badge-red">红: 0</span>
+        <span class="badge-pill badge-blue">蓝: 0</span>
+        <span class="badge-pill badge-green">绿: 0</span>
+      </div>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">五行分布</span>
+      <div class="stat-val" style="font-size:12px; font-weight:normal; flex-wrap:wrap;" id="statWuxing">
+        -
+      </div>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">生肖统计</span>
+      <div class="stat-val" style="font-size:12px; font-weight:normal; flex-wrap:wrap;" id="statZodiac">
+        -
+      </div>
+    </div>
+  </div>
+
+  <!-- 结果呈现区 -->
+  <div class="card">
+    <div class="view-tabs">
+      <button class="tab-btn active" id="tabGrid" onclick="switchView('grid')">🔮 彩球卡片流</button>
+      <button class="tab-btn" id="tabGroup" onclick="switchView('group')">🎨 波色分组</button>
+      <button class="tab-btn" id="tabZodiac" onclick="switchView('zodiac')">🐲 生肖分组</button>
+      <button class="tab-btn" id="tabWuxing" onclick="switchView('wuxing')">☯ 五行分组</button>
+      <button class="tab-btn" id="tabTable" onclick="switchView('table')">📑 清晰数据表</button>
+    </div>
+
+    <!-- 视图内容容器 -->
+    <div id="viewContainer">
+      <div class="empty-state">
+        👈 请在上方输入框粘贴或输入 1-49 号码，自动开始匹配
+      </div>
+    </div>
+  </div>
+
+  <!-- 完整 49 码心法总对照表（折叠） -->
+  <div class="card">
+    <div class="accordion-header" onclick="toggleAccordion()">
+      <h3>📖 点击展开 / 折叠【1-49 心法总对照表】</h3>
+      <span id="accordionArrow">▼</span>
+    </div>
+    <div class="accordion-body" id="accordionBody">
+      <div class="all-49-grid" id="allTableGrid">
+        <!-- 动态生成 49 个号码全貌 -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 完整 49 号码心法映射数据库
+  const DATA_MAP = {
+    1:  { num: '01', color: 'red', wave: '红波', zodiac: '马', wuxing: '水' },
+    2:  { num: '02', color: 'red', wave: '红波', zodiac: '蛇', wuxing: '火' },
+    3:  { num: '03', color: 'blue', wave: '蓝波', zodiac: '龙', wuxing: '火' },
+    4:  { num: '04', color: 'blue', wave: '蓝波', zodiac: '兔', wuxing: '金' },
+    5:  { num: '05', color: 'green', wave: '绿波', zodiac: '虎', wuxing: '金' },
+    6:  { num: '06', color: 'green', wave: '绿波', zodiac: '牛', wuxing: '土' },
+    7:  { num: '07', color: 'red', wave: '红波', zodiac: '鼠', wuxing: '土' },
+    8:  { num: '08', color: 'red', wave: '红波', zodiac: '猪', wuxing: '木' },
+    9:  { num: '09', color: 'blue', wave: '蓝波', zodiac: '狗', wuxing: '木' },
+    10: { num: '10', color: 'blue', wave: '蓝波', zodiac: '鸡', wuxing: '火' },
+    11: { num: '11', color: 'green', wave: '绿波', zodiac: '猴', wuxing: '火' },
+    12: { num: '12', color: 'red', wave: '红波', zodiac: '羊', wuxing: '金' },
+    13: { num: '13', color: 'red', wave: '红波', zodiac: '马', wuxing: '金' },
+    14: { num: '14', color: 'blue', wave: '蓝波', zodiac: '蛇', wuxing: '水' },
+    15: { num: '15', color: 'blue', wave: '蓝波', zodiac: '龙', wuxing: '水' },
+    16: { num: '16', color: 'green', wave: '绿波', zodiac: '兔', wuxing: '木' },
+    17: { num: '17', color: 'green', wave: '绿波', zodiac: '虎', wuxing: '木' },
+    18: { num: '18', color: 'red', wave: '红波', zodiac: '牛', wuxing: '火' },
+    19: { num: '19', color: 'red', wave: '红波', zodiac: '鼠', wuxing: '火' },
+    20: { num: '20', color: 'blue', wave: '蓝波', zodiac: '猪', wuxing: '土' },
+    21: { num: '21', color: 'green', wave: '绿波', zodiac: '狗', wuxing: '土' },
+    22: { num: '22', color: 'green', wave: '绿波', zodiac: '鸡', wuxing: '水' },
+    23: { num: '23', color: 'red', wave: '红波', zodiac: '猴', wuxing: '水' },
+    24: { num: '24', color: 'red', wave: '红波', zodiac: '羊', wuxing: '木' },
+    25: { num: '25', color: 'blue', wave: '蓝波', zodiac: '马', wuxing: '木' },
+    26: { num: '26', color: 'blue', wave: '蓝波', zodiac: '蛇', wuxing: '金' },
+    27: { num: '27', color: 'green', wave: '绿波', zodiac: '龙', wuxing: '金' },
+    28: { num: '28', color: 'green', wave: '绿波', zodiac: '兔', wuxing: '土' },
+    29: { num: '29', color: 'red', wave: '红波', zodiac: '虎', wuxing: '土' },
+    30: { num: '30', color: 'red', wave: '红波', zodiac: '牛', wuxing: '水' },
+    31: { num: '31', color: 'blue', wave: '蓝波', zodiac: '鼠', wuxing: '水' },
+    32: { num: '32', color: 'green', wave: '绿波', zodiac: '猪', wuxing: '火' },
+    33: { num: '33', color: 'green', wave: '绿波', zodiac: '狗', wuxing: '火' },
+    34: { num: '34', color: 'red', wave: '红波', zodiac: '鸡', wuxing: '金' },
+    35: { num: '35', color: 'red', wave: '红波', zodiac: '猴', wuxing: '金' },
+    36: { num: '36', color: 'blue', wave: '蓝波', zodiac: '羊', wuxing: '土' },
+    37: { num: '37', color: 'blue', wave: '蓝波', zodiac: '马', wuxing: '土' },
+    38: { num: '38', color: 'green', wave: '绿波', zodiac: '蛇', wuxing: '木' },
+    39: { num: '39', color: 'green', wave: '绿波', zodiac: '龙', wuxing: '木' },
+    40: { num: '40', color: 'red', wave: '红波', zodiac: '兔', wuxing: '火' },
+    41: { num: '41', color: 'blue', wave: '蓝波', zodiac: '虎', wuxing: '火' },
+    42: { num: '42', color: 'blue', wave: '蓝波', zodiac: '牛', wuxing: '金' },
+    43: { num: '43', color: 'green', wave: '绿波', zodiac: '鼠', wuxing: '金' },
+    44: { num: '44', color: 'green', wave: '绿波', zodiac: '猪', wuxing: '水' },
+    45: { num: '45', color: 'red', wave: '红波', zodiac: '狗', wuxing: '水' },
+    46: { num: '46', color: 'red', wave: '红波', zodiac: '鸡', wuxing: '木' },
+    47: { num: '47', color: 'blue', wave: '蓝波', zodiac: '猴', wuxing: '木' },
+    48: { num: '48', color: 'blue', wave: '蓝波', zodiac: '羊', wuxing: '火' },
+    49: { num: '49', color: 'green', wave: '绿波', zodiac: '马', wuxing: '火' }
+  };
+
+  let currentView = 'grid';
+  let parsedResults = [];
+
+  // 提取数字并标准化
+  function extractNumbers(str) {
+    if (!str) return [];
+    // 匹配所有数字序列（完美支持 01, 02... 49, 1, 2...）
+    const matches = str.match(/\d+/g);
+    if (!matches) return [];
+    
+    let nums = matches.map(n => parseInt(n, 10)).filter(n => n >= 1 && n <= 49);
+    
+    const dedup = document.getElementById('dedup').checked;
+    if (dedup) {
+      nums = Array.from(new Set(nums));
+    }
+
+    const sortAsc = document.getElementById('sortAsc').checked;
+    if (sortAsc) {
+      nums.sort((a, b) => a - b);
+    }
+
+    return nums;
+  }
+
+  // 执行解析
+  function processInput() {
+    const text = document.getElementById('numInput').value;
+    const nums = extractNumbers(text);
+    parsedResults = nums.map(n => DATA_MAP[n]).filter(Boolean);
+    
+    updateStats(parsedResults);
+    renderView();
+  }
+
+  // 监听输入框实时变化
+  document.getElementById('numInput').addEventListener('input', () => {
+    processInput();
+  });
+
+  // 更新统计栏
+  function updateStats(items) {
+    document.getElementById('statTotal').innerText = `${items.length} 个`;
+
+    let red = 0, blue = 0, green = 0;
+    let wxCount = { '金': 0, '木': 0, '水': 0, '火': 0, '土': 0 };
+    let zCount = {};
+
+    items.forEach(it => {
+      if (it.color === 'red') red++;
+      if (it.color === 'blue') blue++;
+      if (it.color === 'green') green++;
+      
+      wxCount[it.wuxing] = (wxCount[it.wuxing] || 0) + 1;
+      zCount[it.zodiac] = (zCount[it.zodiac] || 0) + 1;
+    });
+
+    document.getElementById('statWave').innerHTML = `
+      <span class="badge-pill badge-red">红: ${red}</span>
+      <span class="badge-pill badge-blue">蓝: ${blue}</span>
+      <span class="badge-pill badge-green">绿: ${green}</span>
+    `;
+
+    // 五行字串
+    const wxStr = Object.entries(wxCount)
+      .filter(([_, count]) => count > 0)
+      .map(([k, count]) => `<span style="margin-right:6px;"><b class="tag-wuxing-${k}" style="padding:1px 4px; border-radius:3px;">${k}</b>:${count}</span>`)
+      .join('') || '-';
+    document.getElementById('statWuxing').innerHTML = wxStr;
+
+    // 生肖字串
+    const zStr = Object.entries(zCount)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, count]) => `${k}:${count}`)
+      .join(' ') || '-';
+    document.getElementById('statZodiac').innerText = zStr;
+  }
+
+  // 生成单个彩球卡片 HTML
+  function renderBallCard(item) {
+    return `
+      <div class="ball-card">
+        <div class="lotto-ball ${item.color}">${item.num}</div>
+        <div class="ball-tags">
+          <span class="tag tag-shengxiao">${item.zodiac}</span>
+          <span class="tag tag-wuxing-${item.wuxing}">${item.wuxing}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  // 渲染视图
+  function renderView() {
+    const container = document.getElementById('viewContainer');
+
+    if (parsedResults.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          👈 请在上方输入框粘贴或输入 1-49 号码，自动开始匹配
+        </div>
+      `;
+      return;
+    }
+
+    if (currentView === 'grid') {
+      container.innerHTML = `
+        <div class="balls-grid">
+          ${parsedResults.map(item => renderBallCard(item)).join('')}
+        </div>
+      `;
+    } else if (currentView === 'group') {
+      // 按波色分组
+      const groups = { '红波': [], '蓝波': [], '绿波': [] };
+      parsedResults.forEach(it => groups[it.wave].push(it));
+
+      let html = '';
+      for (let wave in groups) {
+        if (groups[wave].length > 0) {
+          const colorClass = wave === '红波' ? 'badge-red' : (wave === '蓝波' ? 'badge-blue' : 'badge-green');
+          html += `
+            <div class="group-section">
+              <div class="group-title">
+                <span class="badge-pill ${colorClass}">${wave}</span>
+                <span style="font-size:13px; color:#94a3b8;">共 ${groups[wave].length} 个</span>
+              </div>
+              <div class="balls-grid">
+                ${groups[wave].map(item => renderBallCard(item)).join('')}
+              </div>
+            </div>
+          `;
+        }
+      }
+      container.innerHTML = html;
+    } else if (currentView === 'zodiac') {
+      // 按生肖分组 (鼠牛虎兔龙蛇马羊猴鸡狗猪)
+      const zodiacOrder = ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'];
+      const groups = {};
+      zodiacOrder.forEach(z => groups[z] = []);
+      parsedResults.forEach(it => {
+        if (!groups[it.zodiac]) groups[it.zodiac] = [];
+        groups[it.zodiac].push(it);
+      });
+
+      let html = '';
+      zodiacOrder.forEach(z => {
+        if (groups[z].length > 0) {
+          html += `
+            <div class="group-section">
+              <div class="group-title">
+                <span class="tag tag-shengxiao" style="font-size:14px; padding:3px 10px;">生肖 · ${z}</span>
+                <span style="font-size:13px; color:#94a3b8;">共 ${groups[z].length} 个</span>
+              </div>
+              <div class="balls-grid">
+                ${groups[z].map(item => renderBallCard(item)).join('')}
+              </div>
+            </div>
+          `;
+        }
+      });
+      container.innerHTML = html;
+    } else if (currentView === 'wuxing') {
+      // 按五行分组
+      const wxOrder = ['金', '木', '水', '火', '土'];
+      const groups = { '金': [], '木': [], '水': [], '火': [], '土': [] };
+      parsedResults.forEach(it => groups[it.wuxing].push(it));
+
+      let html = '';
+      wxOrder.forEach(wx => {
+        if (groups[wx].length > 0) {
+          html += `
+            <div class="group-section">
+              <div class="group-title">
+                <span class="tag tag-wuxing-${wx}" style="font-size:14px;">五行 · ${wx}</span>
+                <span style="font-size:13px; color:#94a3b8;">共 ${groups[wx].length} 个</span>
+              </div>
+              <div class="balls-grid">
+                ${groups[wx].map(item => renderBallCard(item)).join('')}
+              </div>
+            </div>
+          `;
+        }
+      });
+      container.innerHTML = html;
+    } else if (currentView === 'table') {
+      // 表格模式
+      let trs = parsedResults.map((it, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>
+            <span class="lotto-ball ${it.color}" style="width:30px; height:30px; font-size:14px; display:inline-flex; vertical-align:middle; margin-right:6px;">${it.num}</span>
+          </td>
+          <td>
+            <span class="badge-pill ${it.color === 'red' ? 'badge-red' : (it.color === 'blue' ? 'badge-blue' : 'badge-green')}">${it.wave}</span>
+          </td>
+          <td><span class="tag tag-shengxiao">${it.zodiac}</span></td>
+          <td><span class="tag tag-wuxing-${it.wuxing}">${it.wuxing}</span></td>
+        </tr>
+      `).join('');
+
+      container.innerHTML = `
+        <div style="overflow-x: auto;">
+          <table class="result-table">
+            <thead>
+              <tr>
+                <th style="width: 50px;">序号</th>
+                <th>号码</th>
+                <th>波色</th>
+                <th>生肖</th>
+                <th>五行</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${trs}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+  }
+
+  // 切换视图模式
+  function switchView(viewName) {
+    currentView = viewName;
+    ['tabGrid', 'tabGroup', 'tabZodiac', 'tabWuxing', 'tabTable'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('active');
+    });
+
+    if (viewName === 'grid') document.getElementById('tabGrid').classList.add('active');
+    if (viewName === 'group') document.getElementById('tabGroup').classList.add('active');
+    if (viewName === 'zodiac') document.getElementById('tabZodiac').classList.add('active');
+    if (viewName === 'wuxing') document.getElementById('tabWuxing').classList.add('active');
+    if (viewName === 'table') document.getElementById('tabTable').classList.add('active');
+
+    renderView();
+  }
+
+  // 清空输入
+  function clearInput() {
+    document.getElementById('numInput').value = '';
+    processInput();
+  }
+
+  // 载入示例
+  function loadSample(type) {
+    if (type === 1) {
+      document.getElementById('numInput').value = '01, 08, 12, 19, 25, 33, 49';
+    } else {
+      document.getElementById('numInput').value = '03 04 05 06 14 15 26 27 38 42 43';
+    }
+    processInput();
+  }
+
+  // 复制文本结果
+  function copyResults() {
+    if (parsedResults.length === 0) {
+      alert('暂无解析结果可复制，请先输入号码！');
+      return;
+    }
+
+    const lines = parsedResults.map(item => `${item.num}: ${item.wave} · ${item.zodiac} · ${item.wuxing}`);
+    const summary = `【心法速查结果共${parsedResults.length}码】\n` + lines.join('\n');
+
+    navigator.clipboard.writeText(summary).then(() => {
+      alert('已成功复制到剪贴板！可以直接发送给微信或好友。');
+    }).catch(() => {
+      // 兼容非安全环境
+      const tempArea = document.createElement('textarea');
+      tempArea.value = summary;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempArea);
+      alert('已成功复制到剪贴板！');
+    });
+  }
+
+  // 折叠开关
+  function toggleAccordion() {
+    const body = document.getElementById('accordionBody');
+    const arrow = document.getElementById('accordionArrow');
+    if (body.classList.contains('open')) {
+      body.classList.remove('open');
+      arrow.innerText = '▼';
+    } else {
+      body.classList.add('open');
+      arrow.innerText = '▲';
+    }
+  }
+
+  // 初始化全 49 码视图
+  function init49Grid() {
+    const grid = document.getElementById('allTableGrid');
+    let html = '';
+    for (let i = 1; i <= 49; i++) {
+      const it = DATA_MAP[i];
+      html += `
+        <div class="mini-ball-chip" onclick="appendNumber(${i})" style="cursor:pointer;" title="点击直接添加到查询">
+          <div class="mini-ball ${it.color}">${it.num}</div>
+          <div style="display:flex; flex-direction:column; line-height:1.2;">
+            <span style="font-weight:700; color:#e2e8f0;">${it.zodiac}</span>
+            <span style="color:#94a3b8; font-size:11px;">${it.wave[0]}·${it.wuxing}</span>
+          </div>
+        </div>
+      `;
+    }
+    grid.innerHTML = html;
+  }
+
+  // 点击下方总表任意号码追加到输入框
+  function appendNumber(num) {
+    const input = document.getElementById('numInput');
+    const pad = num < 10 ? '0' + num : '' + num;
+    if (input.value.trim() === '') {
+      input.value = pad;
+    } else {
+      input.value = input.value.trim() + ' ' + pad;
+    }
+    processInput();
+  }
+
+  // 页面启动
+  init49Grid();
+</script>
+</body>
+</html>
+
