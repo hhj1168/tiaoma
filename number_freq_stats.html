@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>01-49 数字频率与波色统计工具</title>
+  <!-- 仅用于一键导出图片（可选增强；无网络/离线环境下核心统计功能完全可用） -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background-color: #f4f6fb;
+      color: #1e293b;
+      background-image:
+        radial-gradient(ellipse 90% 55% at 15% -10%, rgba(99, 102, 241, 0.11), transparent),
+        radial-gradient(ellipse 75% 45% at 88% 5%, rgba(56, 189, 248, 0.10), transparent),
+        radial-gradient(ellipse 60% 40% at 50% 100%, rgba(16, 185, 129, 0.05), transparent);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    .container {
+      max-width: 896px;
+      margin: 0 auto;
+      padding: 20px 14px 40px;
+    }
+
+    /* 顶部标题 */
+    .header {
+      margin-bottom: 20px;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      font-size: 12px;
+      color: #475569;
+      margin-bottom: 10px;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background-color: #10b981;
+      margin-right: 6px;
+      vertical-align: middle;
+      position: relative;
+      top: -1px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: #64748b;
+    }
+
+    /* 卡片容器 */
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+
+    .input-card {
+      margin-bottom: 20px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 11px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      background: #f8fafc;
+    }
+
+    .card-head-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      letter-spacing: 0.02em;
+    }
+
+    .card-head-hint {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .card-body {
+      padding: 14px 16px 16px;
+    }
+
+    /* 输入框 */
+    textarea.input-area {
+      width: 100%;
+      min-height: 148px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 12px 14px;
+      font-size: 16px; /* 防止 iOS 点击输入时自动缩放 */
+      line-height: 1.6;
+      color: #1e293b;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    textarea.input-area::placeholder {
+      color: #94a3b8;
+    }
+
+    textarea.input-area:focus {
+      background: #ffffff;
+      border-color: #818cf8;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+    }
+
+    /* 警告条 */
+    .warning-box {
+      margin-top: 12px;
+      border-radius: 12px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #92400e;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      line-height: 1.5;
+    }
+
+    .warning-icon {
+      width: 16px;
+      height: 16px;
+      color: #f59e0b;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* 按钮组 */
+    .actions-row {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 14px;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn-icon {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      background: #4f46e5;
+      color: #ffffff;
+      padding: 9px 18px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.22);
+    }
+
+    .btn-primary:hover { background: #6366f1; }
+    .btn-primary:active { background: #4338ca; }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: #334155;
+      border-color: #e2e8f0;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .btn-secondary:hover { background: #f8fafc; }
+
+    .btn-ghost {
+      background: transparent;
+      color: #64748b;
+    }
+
+    .btn-ghost:hover {
+      background: #f1f5f9;
+      color: #334155;
+    }
+
+    .btn-emerald {
+      background: #059669;
+      color: #ffffff;
+      font-size: 12px;
+      padding: 8px 13px;
+      box-shadow: 0 3px 10px rgba(5, 150, 105, 0.2);
+    }
+
+    .btn-emerald:hover { background: #10b981; }
+    .btn-emerald:active { background: #047857; }
+
+    .btn-sm {
+      font-size: 12px;
+      padding: 8px 12px;
+    }
+
+    .shortcut-hint {
+      display: none;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #64748b;
+      font-size: 11px;
+    }
+
+    /* 结果工具栏 */
+    .result-toolbar {
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .seg-btn {
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #64748b;
+      background: transparent;
+      border: none;
+    }
+
+    .seg-btn.active {
+      background: #eef2ff;
+      color: #4338ca;
+      font-weight: 600;
+    }
+
+    /* 结果卡片与顶部装饰条 */
+    .accent-bar {
+      height: 4px;
+      background: linear-gradient(90deg, #6366f1 0%, #3b82f6 50%, #10b981 100%);
+    }
+
+    .result-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .result-title {
+      margin: 0 0 4px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .summary-text {
+      margin: 0;
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.55;
+    }
+
+    .summary-num {
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    .summary-miss {
+      color: #d97706;
+      font-weight: 700;
+    }
+
+    /* 波色图例 */
+    .legend {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .legend-item {
+      display: inline-block;
+      margin-left: 14px;
+      line-height: 20px;
+      vertical-align: middle;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .legend-item:first-child {
+      margin-left: 0;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      margin-right: 5px;
+      vertical-align: middle;
+      position: relative;
+      top: -1px;
+    }
+
+    /* 统计表格 */
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table.stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    table.stats-table thead tr {
+      border-bottom: 1px solid #e2e8f0;
+      background: #f8fafc;
+    }
+
+    table.stats-table th {
+      padding: 10px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      white-space: nowrap;
+    }
+
+    table.stats-table td {
+      padding: 10px 10px;
+      vertical-align: middle;
+      border-top: 1px solid #f1f5f9;
+      font-size: 13px;
+    }
+
+    table.stats-table tbody tr:first-child td {
+      border-top: none;
+    }
+
+    table.stats-table tbody tr.row-alt {
+      background: #fafbfc;
+    }
+
+    .col-freq {
+      width: 64px;
+      white-space: nowrap;
+    }
+
+    .col-count {
+      width: 48px;
+      text-align: center;
+      white-space: nowrap;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    /* 次数胶囊 */
+    .freq-pill {
+      display: inline-block;
+      height: 26px;
+      line-height: 24px;
+      padding: 0 9px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
+      vertical-align: middle;
+      text-align: center;
+    }
+
+    .freq-pill-active {
+      background-color: #eef2ff;
+      color: #4338ca;
+      border: 1px solid #c7d2fe;
+    }
+
+    .freq-pill-zero {
+      background-color: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+    }
+
+    /* 徽章样式：inline-block + 精确 line-height，保证浏览器和 html2canvas 截图都绝对居中 */
+    .badge-wrap {
+      margin-bottom: -6px;
+    }
+
+    .num-badge {
+      display: inline-block;
+      width: 34px;
+      height: 27px;
+      line-height: 25px;
+      text-align: center;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      vertical-align: middle;
+      margin: 0 5px 6px 0;
+      letter-spacing: 0.02em;
+    }
+
+    /* 加深波色色块，便于辨识 */
+    .ball-red {
+      color: #b91c1c;
+      background-color: #fee2e2;
+      border: 1px solid #f87171;
+    }
+
+    .ball-green {
+      color: #166534;
+      background-color: #dcfce7;
+      border: 1px solid #4ade80;
+    }
+
+    .ball-blue {
+      color: #1e40af;
+      background-color: #dbeafe;
+      border: 1px solid #60a5fa;
+    }
+
+    /* 纯文字波色 */
+    .text-wrap {
+      font-size: 14px;
+      line-height: 1.9;
+      word-break: break-word;
+    }
+
+    .text-red-wave { color: #b91c1c; font-weight: 700; }
+    .text-green-wave { color: #166534; font-weight: 700; }
+    .text-blue-wave { color: #1d4ed8; font-weight: 700; }
+    .text-sep { color: #cbd5e1; }
+
+    /* 底部信息 */
+    .result-foot {
+      padding: 10px 16px;
+      background: #f8fafc;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    /* 空状态 */
+    .empty-state {
+      border-radius: 16px;
+      border: 1.5px dashed #cbd5e1;
+      background: rgba(255, 255, 255, 0.65);
+      padding: 44px 20px;
+      text-align: center;
+    }
+
+    .empty-icon-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: #eef2ff;
+      border: 1px solid #e0e7ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+      color: #6366f1;
+    }
+
+    .empty-icon {
+      width: 24px;
+      height: 24px;
+    }
+
+    .empty-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .empty-desc {
+      margin: 5px 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      max-width: 90vw;
+    }
+
+    .toast-icon {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .toast-enter {
+      animation: slideUpFade 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    /* 桌面端放大留白 */
+    @media (min-width: 640px) {
+      .container {
+        padding: 40px 24px 56px;
+      }
+      .title {
+        font-size: 30px;
+      }
+      .subtitle {
+        font-size: 14px;
+      }
+      .card-head {
+        padding: 12px 20px;
+      }
+      .card-body {
+        padding: 20px;
+      }
+      textarea.input-area {
+        font-size: 14px;
+      }
+      .shortcut-hint {
+        display: inline;
+      }
+      .result-head {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 24px;
+      }
+      table.stats-table th,
+      table.stats-table td {
+        padding: 12px 20px;
+      }
+      .col-freq {
+        width: 108px;
+      }
+      .col-count {
+        width: 88px;
+      }
+      .num-badge {
+        width: 36px;
+        height: 28px;
+        line-height: 26px;
+        margin: 0 6px 6px 0;
+      }
+      .result-foot {
+        padding: 12px 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- 顶部标题栏 -->
+    <header class="header">
+      <div class="status-pill">
+        <span class="status-dot"></span>本地离线运行 · 自动校验 01-49
+      </div>
+      <h1 class="title">01-49 数字频率与波色统计</h1>
+      <p class="subtitle">粘贴任意分隔符的号码文本，自动提取、过滤无效值，按出现次数分组并标注红 / 绿 / 蓝波色。</p>
+    </header>
+
+    <!-- 输入卡片 -->
+    <section class="card input-card">
+      <div class="card-head">
+        <span class="card-head-title">原始号码文本</span>
+        <span class="card-head-hint">支持空格 / 逗号 / 括号 / 换行混排</span>
+      </div>
+      <div class="card-body">
+        <textarea
+          id="inputData"
+          class="input-area mono"
+          rows="7"
+          placeholder="请直接粘贴包含 01-49 号码的任意文本，例如：&#10;23 07 39 46 48 26 13】&#10;【33 24 38 20 03 15 35】"
+        ></textarea>
+
+        <!-- 无效数字警告区 -->
+        <div id="warningBox" class="warning-box hidden">
+          <svg class="warning-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+          </svg>
+          <span id="warningText"></span>
+        </div>
+
+        <!-- 操作按钮栏 -->
+        <div class="actions-row">
+          <div class="btn-group">
+            <button id="btnAnalyze" type="button" class="btn-primary">
+              <svg class="btn-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+              开始统计
+            </button>
+
+            <button id="btnLoadTest" type="button" class="btn-secondary">
+              <svg class="btn-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              测试数据
+            </button>
+
+            <button id="btnClear" type="button" class="btn-ghost">
+              <svg class="btn-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              清空
+            </button>
+          </div>
+          <span class="shortcut-hint">快捷键：<span class="kbd mono">Ctrl + Enter</span></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 导出与显示模式工具栏 -->
+    <div id="resultToolbar" class="result-toolbar hidden">
+      <div class="segmented">
+        <button id="modeBadge" type="button" class="seg-btn active">彩色标签</button>
+        <button id="modeText" type="button" class="seg-btn">纯文字</button>
+      </div>
+
+      <div class="btn-group">
+        <button id="btnCopyText" type="button" class="btn-secondary btn-sm">
+          <svg class="btn-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          复制文本
+        </button>
+
+        <button id="btnExportImg" type="button" class="btn-emerald">
+          <svg class="btn-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          下载图片
+        </button>
+      </div>
+    </div>
+
+    <!-- 截图导出区域 -->
+    <section id="captureArea" class="card hidden">
+      <div class="accent-bar"></div>
+
+      <div class="result-head">
+        <div>
+          <h2 class="result-title">01-49 号码出现频率统计</h2>
+          <p id="summaryText" class="summary-text"></p>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot" style="background-color: #dc2626;"></span>红波</span>
+          <span class="legend-item"><span class="legend-dot" style="background-color: #16a34a;"></span>绿波</span>
+          <span class="legend-item"><span class="legend-dot" style="background-color: #2563eb;"></span>蓝波</span>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="stats-table">
+          <thead>
+            <tr>
+              <th class="col-freq">次数</th>
+              <th class="col-count">个数</th>
+              <th>号码</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="result-foot">
+        <span>共覆盖 01-49 全部 49 个号码</span>
+        <span id="timestampText" class="mono"></span>
+      </div>
+    </section>
+
+    <!-- 空状态 -->
+    <div id="emptyState" class="empty-state">
+      <div class="empty-icon-box">
+        <svg class="empty-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+      </div>
+      <p class="empty-title">暂无统计结果</p>
+      <p class="empty-desc">粘贴号码后点击「开始统计」，或点击「测试数据」快速体验</p>
+    </div>
+
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toast" class="toast hidden">
+    <span id="toastIcon"></span>
+    <span id="toastMsg"></span>
+  </div>
+
+  <script>
+    const RED_BALLS = new Set(['01','02','07','08','12','13','18','19','23','24','29','30','34','35','40','45','46']);
+    const GREEN_BALLS = new Set(['05','06','11','16','17','21','22','27','28','32','33','38','39','43','44','49']);
+    const BLUE_BALLS = new Set(['03','04','09','10','14','15','20','25','26','31','36','37','41','42','47','48']);
+
+    const TEST_DATA = `23 07 39 46 48 26 13】
+【33 24 38 20 03 15 35】
+【27 16 30 05 47 28 12】
+【04 19 18 36 49 37 11】
+
+07 04 03 02 01 12 11】
+【19 16 15 14 13 24 23】
+【31 28 27 26 25 36 35】
+【43 40 39 38 37 48 47】
+
+25 04 39 17 01 34 46】
+【19 31 05 48 22 13 36】
+【41 16 03 35 24 10 45】
+【06 42 27 15 49 21 33】
+
+27 04 41 19 32 08 46】
+【17 49 10 34 22 05 40】
+【03 36 48 12 31 20 07】
+【24 39 02 28 44 15 37】
+
+14 38 05 27 42 19 03】
+【29 01 37 20 44 12 32】
+【11 34 49 05 22 38 16】
+【18 26 07 39 13 28 45】`;
+
+    const inputEl = document.getElementById('inputData');
+    const warningBox = document.getElementById('warningBox');
+    const warningText = document.getElementById('warningText');
+    const resultToolbar = document.getElementById('resultToolbar');
+    const captureArea = document.getElementById('captureArea');
+    const emptyState = document.getElementById('emptyState');
+    const summaryText = document.getElementById('summaryText');
+    const tableBody = document.getElementById('tableBody');
+    const timestampText = document.getElementById('timestampText');
+    const modeBadgeBtn = document.getElementById('modeBadge');
+    const modeTextBtn = document.getElementById('modeText');
+    const toastEl = document.getElementById('toast');
+    const toastMsg = document.getElementById('toastMsg');
+    const toastIcon = document.getElementById('toastIcon');
+
+    let displayMode = 'badge';
+    let lastResult = null;
+    let toastTimer = null;
+
+    function getWaveClass(numStr, mode) {
+      if (RED_BALLS.has(numStr)) return mode === 'badge' ? 'ball-red' : 'text-red-wave';
+      if (GREEN_BALLS.has(numStr)) return mode === 'badge' ? 'ball-green' : 'text-green-wave';
+      return mode === 'badge' ? 'ball-blue' : 'text-blue-wave';
+    }
+
+    function showToast(msg, type = 'success') {
+      clearTimeout(toastTimer);
+      toastMsg.textContent = msg;
+      toastIcon.innerHTML = type === 'success'
+        ? '<svg class="toast-icon" style="color:#34d399" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>'
+        : '<svg class="toast-icon" style="color:#fbbf24" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+      toastEl.classList.remove('hidden', 'toast-enter');
+      void toastEl.offsetWidth;
+      toastEl.classList.add('toast-enter');
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add('hidden');
+      }, 2400);
+    }
+
+    function formatNow() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function parseAndAnalyze(rawText) {
+      const matches = rawText.match(/\d+/g) || [];
+      const counts = new Map();
+      for (let i = 1; i <= 49; i++) {
+        counts.set(String(i).padStart(2, '0'), 0);
+      }
+
+      const invalidList = [];
+      let validTotal = 0;
+
+      for (const token of matches) {
+        const val = parseInt(token, 10);
+        if (val >= 1 && val <= 49) {
+          const formatted = String(val).padStart(2, '0');
+          counts.set(formatted, counts.get(formatted) + 1);
+          validTotal++;
+        } else {
+          invalidList.push(token);
+        }
+      }
+
+      const groupMap = new Map();
+      const missingNums = [];
+      for (let i = 1; i <= 49; i++) {
+        const key = String(i).padStart(2, '0');
+        const c = counts.get(key);
+        if (c === 0) missingNums.push(key);
+        if (!groupMap.has(c)) groupMap.set(c, []);
+        groupMap.get(c).push(key);
+      }
+
+      const groups = Array.from(groupMap.entries())
+        .sort((a, b) => b[0] - a[0])
+        .map(([freq, nums]) => ({ freq, nums }));
+
+      return { validTotal, invalidList, groups, missingNums };
+    }
+
+    function renderResult(result) {
+      if (result.invalidList.length > 0) {
+        warningText.textContent = `检测到 ${result.invalidList.length} 个超出范围(01-49)的无效数字已自动过滤：${result.invalidList.join(', ')}`;
+        warningBox.classList.remove('hidden');
+      } else {
+        warningBox.classList.add('hidden');
+      }
+
+      if (result.validTotal === 0) {
+        resultToolbar.classList.add('hidden');
+        captureArea.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        showToast('未检测到 01-49 范围内的有效数字', 'warn');
+        return;
+      }
+
+      if (result.missingNums.length > 0) {
+        summaryText.innerHTML = `共识别出 <span class="summary-num mono">${result.validTotal}</span> 个有效号码（范围 01-49，未出现号码 <span class="summary-miss mono">${result.missingNums.length}</span> 个：<span class="summary-num mono">${result.missingNums.join('、')}</span>）。`;
+      } else {
+        summaryText.innerHTML = `共识别出 <span class="summary-num mono">${result.validTotal}</span> 个有效号码（范围 01-49，全部 49 个号码均已出现）。`;
+      }
+
+      tableBody.innerHTML = '';
+      result.groups.forEach((group, idx) => {
+        const tr = document.createElement('tr');
+        if (idx % 2 === 1) tr.className = 'row-alt';
+
+        const tdFreq = document.createElement('td');
+        tdFreq.className = 'col-freq';
+        tdFreq.innerHTML = group.freq === 0
+          ? `<span class="freq-pill freq-pill-zero mono">0次</span>`
+          : `<span class="freq-pill freq-pill-active mono">${group.freq}次</span>`;
+
+        const tdCount = document.createElement('td');
+        tdCount.className = 'col-count mono';
+        tdCount.textContent = String(group.nums.length);
+
+        const tdNums = document.createElement('td');
+        if (displayMode === 'badge') {
+          const wrap = document.createElement('div');
+          wrap.className = 'badge-wrap';
+          for (const n of group.nums) {
+            const span = document.createElement('span');
+            span.className = `num-badge ${getWaveClass(n, 'badge')}`;
+            span.textContent = n;
+            wrap.appendChild(span);
+          }
+          tdNums.appendChild(wrap);
+        } else {
+          const wrap = document.createElement('div');
+          wrap.className = 'text-wrap mono';
+          wrap.innerHTML = group.nums
+            .map(n => `<span class="${getWaveClass(n, 'text')}">${n}</span>`)
+            .join('<span class="text-sep">、</span>');
+          tdNums.appendChild(wrap);
+        }
+
+        tr.appendChild(tdFreq);
+        tr.appendChild(tdCount);
+        tr.appendChild(tdNums);
+        tableBody.appendChild(tr);
+      });
+
+      timestampText.textContent = `统计时间：${formatNow()}`;
+      emptyState.classList.add('hidden');
+      resultToolbar.classList.remove('hidden');
+      captureArea.classList.remove('hidden');
+    }
+
+    function runAnalyze() {
+      const text = inputEl.value.trim();
+      if (!text) {
+        warningBox.classList.add('hidden');
+        resultToolbar.classList.add('hidden');
+        captureArea.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        showToast('请先输入或粘贴号码文本', 'warn');
+        return;
+      }
+      lastResult = parseAndAnalyze(text);
+      renderResult(lastResult);
+    }
+
+    function buildPlainTextTable(result) {
+      const lines = [];
+      const missingPart = result.missingNums.length > 0
+        ? `未出现号码 ${result.missingNums.length} 个：${result.missingNums.join('、')}`
+        : '全部 49 个号码均已出现';
+      lines.push(`共识别出 ${result.validTotal} 个有效号码（范围 01-49，${missingPart}）。`);
+      lines.push('');
+      lines.push('出现次数 | 号码个数 | 号码');
+      lines.push('---|---|---');
+      for (const g of result.groups) {
+        lines.push(`${g.freq}次 | ${g.nums.length} | ${g.nums.join('、')}`);
+      }
+      return lines.join('\n');
+    }
+
+    document.getElementById('btnAnalyze').addEventListener('click', runAnalyze);
+
+    document.getElementById('btnLoadTest').addEventListener('click', () => {
+      inputEl.value = TEST_DATA;
+      runAnalyze();
+      showToast('已加载测试数据（140 个有效号码）');
+    });
+
+    document.getElementById('btnClear').addEventListener('click', () => {
+      inputEl.value = '';
+      lastResult = null;
+      warningBox.classList.add('hidden');
+      resultToolbar.classList.add('hidden');
+      captureArea.classList.add('hidden');
+      emptyState.classList.remove('hidden');
+      inputEl.focus();
+    });
+
+    inputEl.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        runAnalyze();
+      }
+    });
+
+    modeBadgeBtn.addEventListener('click', () => {
+      displayMode = 'badge';
+      modeBadgeBtn.classList.add('active');
+      modeTextBtn.classList.remove('active');
+      if (lastResult) renderResult(lastResult);
+    });
+
+    modeTextBtn.addEventListener('click', () => {
+      displayMode = 'text';
+      modeTextBtn.classList.add('active');
+      modeBadgeBtn.classList.remove('active');
+      if (lastResult) renderResult(lastResult);
+    });
+
+    document.getElementById('btnCopyText').addEventListener('click', async () => {
+      if (!lastResult) return;
+      const text = buildPlainTextTable(lastResult);
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已复制纯文本表格');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已复制纯文本表格');
+      }
+    });
+
+    document.getElementById('btnExportImg').addEventListener('click', async () => {
+      if (!lastResult || captureArea.classList.contains('hidden')) return;
+      if (typeof html2canvas === 'undefined') {
+        showToast('当前环境无法加载截图组件，请直接手机截屏保存', 'warn');
+        return;
+      }
+      const btn = document.getElementById('btnExportImg');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>生成中...</span>';
+      try {
+        const canvas = await html2canvas(captureArea, {
+          backgroundColor: '#ffffff',
+          scale: 2,
+          useCORS: true,
+          logging: false
+        });
+        const link = document.createElement('a');
+        link.download = `01-49号码频率统计_${new Date().toISOString().slice(0, 10)}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('高清 PNG 图片已导出');
+      } catch (err) {
+        console.error(err);
+        showToast('导出失败，请直接截屏保存', 'warn');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    });
+  </script>
+</body>
+</html>
