@@ -940,7 +940,7 @@
         号码统计 (01-49)
       </button>
       <button id="tabDigitMode" type="button" class="mode-tab" role="tab" aria-selected="false">
-        数字统计 (0-9)
+        数字 / 生肖 / 五行
       </button>
     </div>
 
@@ -1042,7 +1042,7 @@
         </div>
       </div>
 
-      <div class="table-wrap">
+      <div id="tableWrap" class="table-wrap">
         <table class="stats-table">
           <thead id="tableHead">
             <tr>
@@ -1201,6 +1201,7 @@
     const resultTitle = document.getElementById('resultTitle');
     const waveLegend = document.getElementById('waveLegend');
     const summaryText = document.getElementById('summaryText');
+    const tableWrap = document.getElementById('tableWrap');
     const tableHead = document.getElementById('tableHead');
     const tableBody = document.getElementById('tableBody');
     const extraStatsSection = document.getElementById('extraStatsSection');
@@ -1302,6 +1303,52 @@
       return { validTotal, invalidList, groups, missingNums, counts };
     }
 
+    // 生肖繁体 -> 简体归一化
+    const ZODIAC_TRAD_MAP = { '龍': '龙', '馬': '马', '雞': '鸡', '豬': '猪' };
+    const WUXING_ORDER = ['金', '木', '水', '火', '土'];
+
+    function renderExtraCards(zCounts, wxCounts) {
+      const zItems = ZODIAC_ORDER.map(z => ({ name: z, count: zCounts[z] || 0 }))
+        .sort((a, b) => b.count - a.count);
+      const zMax = zItems[0] ? zItems[0].count : 0;
+      const zMissing = zItems.filter(it => it.count === 0).map(it => it.name);
+
+      if (zMissing.length > 0) {
+        zodiacMissingBox.className = 'extra-missing extra-missing-warn';
+        zodiacMissingBox.textContent = `未出现生肖（${zMissing.length}个）：${zMissing.join('、')}`;
+      } else {
+        zodiacMissingBox.className = 'extra-missing extra-missing-ok';
+        zodiacMissingBox.textContent = '12 个生肖全部均已出现';
+      }
+
+      zodiacChips.innerHTML = zItems.map(it => {
+        const cls = it.count === 0
+          ? 'extra-chip extra-chip-zero'
+          : (it.count === zMax ? 'extra-chip extra-chip-top' : 'extra-chip');
+        return `<span class="${cls}">${it.name}<span class="extra-chip-count">${it.count}次</span></span>`;
+      }).join('');
+
+      const wxItems = WUXING_ORDER.map(w => ({ name: w, count: wxCounts[w] || 0 }))
+        .sort((a, b) => b.count - a.count);
+      const wxMax = wxItems[0] ? wxItems[0].count : 0;
+      const wxMissing = wxItems.filter(it => it.count === 0).map(it => it.name);
+
+      if (wxMissing.length > 0) {
+        wuxingMissingBox.className = 'extra-missing extra-missing-warn';
+        wuxingMissingBox.textContent = `未出现五行（${wxMissing.length}个）：${wxMissing.join('、')}`;
+      } else {
+        wuxingMissingBox.className = 'extra-missing extra-missing-ok';
+        wuxingMissingBox.textContent = '金、木、水、火、土全部均已出现';
+      }
+
+      wuxingChips.innerHTML = wxItems.map(it => {
+        const cls = it.count === 0
+          ? 'extra-chip extra-chip-zero'
+          : (it.count === wxMax ? 'extra-chip extra-chip-top' : 'extra-chip');
+        return `<span class="${cls}">${it.name}<span class="extra-chip-count">${it.count}次</span></span>`;
+      }).join('');
+    }
+
     function parseDigits(rawText) {
       const counts = new Array(10).fill(0);
       const nonEmptyLines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -1318,80 +1365,130 @@
       const maxCount = items[0] ? items[0].count : 0;
       const sameLength = groupLengths.length > 0 && groupLengths.every(len => len === groupLengths[0]);
 
+      // 同时统计文本中的生肖汉字和五行汉字
+      const zCounts = {};
+      const wxCounts = {};
+      ZODIAC_ORDER.forEach(z => zCounts[z] = 0);
+      WUXING_ORDER.forEach(w => wxCounts[w] = 0);
+      let totalZodiac = 0;
+      let totalWuxing = 0;
+
+      for (const ch of rawText) {
+        const normZ = ZODIAC_TRAD_MAP[ch] || ch;
+        if (Object.prototype.hasOwnProperty.call(zCounts, normZ)) {
+          zCounts[normZ]++;
+          totalZodiac++;
+        } else if (Object.prototype.hasOwnProperty.call(wxCounts, ch)) {
+          wxCounts[ch]++;
+          totalWuxing++;
+        }
+      }
+
       return {
         totalDigits: allDigits.length,
         groupCount: groupLengths.length,
         uniformLength: sameLength ? groupLengths[0] : null,
         maxCount,
-        items
+        items,
+        zCounts,
+        wxCounts,
+        totalZodiac,
+        totalWuxing
       };
     }
 
     function renderDigitResult(result) {
       warningBox.classList.add('hidden');
-      if (result.totalDigits === 0) {
+      const hasAny = result.totalDigits > 0 || result.totalZodiac > 0 || result.totalWuxing > 0;
+      if (!hasAny) {
         resultToolbar.classList.add('hidden');
         captureArea.classList.add('hidden');
         emptyState.classList.remove('hidden');
-        showToast('未检测到 0-9 数字', 'warn');
+        showToast('未检测到 0-9 数字、生肖或五行汉字', 'warn');
         return;
       }
 
-      resultTitle.textContent = '0-9 数字出现次数统计';
+      const parts = [];
+      if (result.totalDigits > 0) parts.push('0-9 数字');
+      if (result.totalZodiac > 0) parts.push('生肖');
+      if (result.totalWuxing > 0) parts.push('五行');
+      resultTitle.textContent = `${parts.join(' / ')}出现次数统计`;
+
       waveLegend.classList.add('hidden');
       displayModeSegmented.classList.add('hidden');
       yearSelectorWrap.classList.add('hidden');
       digitToolbarHint.classList.remove('hidden');
-      extraStatsSection.classList.add('hidden');
-      footNote.textContent = '按出现次数降序排列（同次数按数字升序）';
+      footNote.textContent = '按出现次数从多到少排列';
 
-      if (result.uniformLength !== null && result.groupCount > 1) {
-        summaryText.innerHTML = `共统计 <span class="summary-num mono">${result.groupCount}</span> 组 × <span class="summary-num mono">${result.uniformLength}</span> 位 = <span class="summary-num mono">${result.totalDigits}</span> 个数字。`;
+      const sumParts = [];
+      if (result.totalDigits > 0) {
+        if (result.uniformLength !== null && result.groupCount > 1) {
+          sumParts.push(`数字 <span class="summary-num mono">${result.groupCount}</span> 组 × <span class="summary-num mono">${result.uniformLength}</span> 位 = <span class="summary-num mono">${result.totalDigits}</span> 个`);
+        } else {
+          sumParts.push(`数字 <span class="summary-num mono">${result.totalDigits}</span> 个`);
+        }
+      }
+      if (result.totalZodiac > 0) {
+        sumParts.push(`生肖汉字 <span class="summary-num mono">${result.totalZodiac}</span> 个`);
+      }
+      if (result.totalWuxing > 0) {
+        sumParts.push(`五行汉字 <span class="summary-num mono">${result.totalWuxing}</span> 个`);
+      }
+      summaryText.innerHTML = `共统计 ${sumParts.join('，')}。`;
+
+      if (result.totalDigits > 0) {
+        tableWrap.classList.remove('hidden');
+        tableHead.innerHTML = `
+          <tr>
+            <th style="width:52px;text-align:center;">排名</th>
+            <th style="width:68px;text-align:center;">数字</th>
+            <th style="width:76px;text-align:center;">出现次数</th>
+            <th>占比分布</th>
+          </tr>
+        `;
+
+        tableBody.innerHTML = '';
+        result.items.forEach((item, idx) => {
+          const tr = document.createElement('tr');
+          if (idx % 2 === 1) tr.className = 'row-alt';
+
+          const rank = idx + 1;
+          const rankClass = rank <= 3 && item.count > 0 ? `digit-rank digit-rank-${rank}` : 'digit-rank';
+          const isTop = item.count === result.maxCount && item.count > 0;
+          const pct = result.maxCount > 0 ? Math.round((item.count / result.maxCount) * 100) : 0;
+          const barClass = item.count === 0 ? 'bar-fill bar-fill-low' : (isTop ? 'bar-fill bar-fill-top' : 'bar-fill');
+
+          const tdRank = document.createElement('td');
+          tdRank.style.textAlign = 'center';
+          tdRank.innerHTML = `<span class="${rankClass} mono">${rank}</span>`;
+
+          const tdDigit = document.createElement('td');
+          tdDigit.style.textAlign = 'center';
+          tdDigit.innerHTML = `<span class="digit-badge${isTop ? ' digit-badge-top' : ''} mono">${item.digit}</span>`;
+
+          const tdCount = document.createElement('td');
+          tdCount.className = 'digit-count-num mono';
+          tdCount.textContent = String(item.count);
+
+          const tdBar = document.createElement('td');
+          tdBar.innerHTML = `<div class="bar-track"><div class="${barClass}" style="width:${pct}%"></div></div>`;
+
+          tr.appendChild(tdRank);
+          tr.appendChild(tdDigit);
+          tr.appendChild(tdCount);
+          tr.appendChild(tdBar);
+          tableBody.appendChild(tr);
+        });
       } else {
-        summaryText.innerHTML = `共统计 <span class="summary-num mono">${result.totalDigits}</span> 个数字（范围 0-9）。`;
+        tableWrap.classList.add('hidden');
       }
 
-      tableHead.innerHTML = `
-        <tr>
-          <th style="width:52px;text-align:center;">排名</th>
-          <th style="width:68px;text-align:center;">数字</th>
-          <th style="width:76px;text-align:center;">出现次数</th>
-          <th>占比分布</th>
-        </tr>
-      `;
-
-      tableBody.innerHTML = '';
-      result.items.forEach((item, idx) => {
-        const tr = document.createElement('tr');
-        if (idx % 2 === 1) tr.className = 'row-alt';
-
-        const rank = idx + 1;
-        const rankClass = rank <= 3 && item.count > 0 ? `digit-rank digit-rank-${rank}` : 'digit-rank';
-        const isTop = item.count === result.maxCount && item.count > 0;
-        const pct = result.maxCount > 0 ? Math.round((item.count / result.maxCount) * 100) : 0;
-        const barClass = item.count === 0 ? 'bar-fill bar-fill-low' : (isTop ? 'bar-fill bar-fill-top' : 'bar-fill');
-
-        const tdRank = document.createElement('td');
-        tdRank.style.textAlign = 'center';
-        tdRank.innerHTML = `<span class="${rankClass} mono">${rank}</span>`;
-
-        const tdDigit = document.createElement('td');
-        tdDigit.style.textAlign = 'center';
-        tdDigit.innerHTML = `<span class="digit-badge${isTop ? ' digit-badge-top' : ''} mono">${item.digit}</span>`;
-
-        const tdCount = document.createElement('td');
-        tdCount.className = 'digit-count-num mono';
-        tdCount.textContent = String(item.count);
-
-        const tdBar = document.createElement('td');
-        tdBar.innerHTML = `<div class="bar-track"><div class="${barClass}" style="width:${pct}%"></div></div>`;
-
-        tr.appendChild(tdRank);
-        tr.appendChild(tdDigit);
-        tr.appendChild(tdCount);
-        tr.appendChild(tdBar);
-        tableBody.appendChild(tr);
-      });
+      if (result.totalZodiac > 0 || result.totalWuxing > 0) {
+        renderExtraCards(result.zCounts, result.wxCounts);
+        extraStatsSection.classList.remove('hidden');
+      } else {
+        extraStatsSection.classList.add('hidden');
+      }
 
       timestampText.textContent = `统计时间：${formatNow()}`;
       emptyState.classList.add('hidden');
@@ -1401,6 +1498,7 @@
 
     function renderResult(result) {
       resultTitle.textContent = `01-49 号码频率与五行统计（${currentLunarYear} ${getZodiacByYear(currentLunarYear)}年）`;
+      tableWrap.classList.remove('hidden');
       waveLegend.classList.remove('hidden');
       displayModeSegmented.classList.remove('hidden');
       yearSelectorWrap.classList.remove('hidden');
