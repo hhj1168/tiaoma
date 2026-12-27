@@ -486,23 +486,125 @@
       letter-spacing: 0.02em;
     }
 
-    /* 加深波色色块，便于辨识 */
+    /* 顶部功能切换标签（01-49 号码统计 / 0-9 数字统计） */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 14px;
+      background: #e9eef7;
+      border: 1px solid #dbe2ef;
+      margin-bottom: 16px;
+    }
+
+    .mode-tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .mode-tab.active {
+      background: #ffffff;
+      color: #4338ca;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+
+    /* 0-9 数字统计视觉条形行 */
+    .digit-badge {
+      display: inline-block;
+      width: 32px;
+      height: 28px;
+      line-height: 26px;
+      text-align: center;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e293b;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      vertical-align: middle;
+    }
+
+    .digit-badge-top {
+      color: #ffffff;
+      background: #4f46e5;
+      border-color: #4338ca;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 9999px;
+      background: #f1f5f9;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #6366f1 0%, #3b82f6 100%);
+    }
+
+    .bar-fill-top {
+      background: linear-gradient(90deg, #4f46e5 0%, #06b6d4 100%);
+    }
+
+    .bar-fill-low {
+      background: #cbd5e1;
+    }
+
+    .digit-count-num {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+      text-align: center;
+    }
+
+    .digit-rank {
+      display: inline-block;
+      width: 24px;
+      height: 22px;
+      line-height: 22px;
+      text-align: center;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      background: #f1f5f9;
+      vertical-align: middle;
+    }
+
+    .digit-rank-1 { background: #fef3c7; color: #b45309; }
+    .digit-rank-2 { background: #e2e8f0; color: #334155; }
+    .digit-rank-3 { background: #ffedd5; color: #c2410c; }
+
+    /* 高对比度波色色块：红（绯红）/ 绿（草黄绿）/ 蓝（宝蓝），彻底拉开色相差异 */
     .ball-red {
-      color: #b91c1c;
-      background-color: #fee2e2;
-      border: 1px solid #f87171;
+      color: #991b1b;
+      background-color: #fecaca;
+      border: 1.5px solid #dc2626;
     }
 
     .ball-green {
       color: #166534;
-      background-color: #dcfce7;
-      border: 1px solid #4ade80;
+      background-color: #d9f99d;
+      border: 1.5px solid #65a30d;
     }
 
     .ball-blue {
-      color: #1e40af;
-      background-color: #dbeafe;
-      border: 1px solid #60a5fa;
+      color: #1e3a8a;
+      background-color: #bfdbfe;
+      border: 1.5px solid #2563eb;
     }
 
     /* 纯文字波色 */
@@ -513,7 +615,7 @@
     }
 
     .text-red-wave { color: #b91c1c; font-weight: 700; }
-    .text-green-wave { color: #166534; font-weight: 700; }
+    .text-green-wave { color: #4d7c0f; font-weight: 700; }
     .text-blue-wave { color: #1d4ed8; font-weight: 700; }
     .text-sep { color: #cbd5e1; }
 
@@ -664,11 +766,21 @@
     <!-- 顶部标题栏 -->
     <header class="header">
       <div class="status-pill">
-        <span class="status-dot"></span>本地离线运行 · 自动校验 01-49
+        <span class="status-dot"></span>本地离线运行 · 手机 / 电脑通用
       </div>
-      <h1 class="title">01-49 数字频率与波色统计</h1>
-      <p class="subtitle">粘贴任意分隔符的号码文本，自动提取、过滤无效值，按出现次数分组并标注红 / 绿 / 蓝波色。</p>
+      <h1 class="title">数字频率与波色统计</h1>
+      <p id="pageSubtitle" class="subtitle">支持「01-49 号码波色统计」与「0-9 单数字次数排序」，粘贴即用。</p>
     </header>
+
+    <!-- 双模式切换 -->
+    <div class="mode-tabs" role="tablist" aria-label="统计模式切换">
+      <button id="tabBallMode" type="button" class="mode-tab active" role="tab" aria-selected="true">
+        号码统计 (01-49)
+      </button>
+      <button id="tabDigitMode" type="button" class="mode-tab" role="tab" aria-selected="false">
+        数字统计 (0-9)
+      </button>
+    </div>
 
     <!-- 输入卡片 -->
     <section class="card input-card">
@@ -723,9 +835,12 @@
 
     <!-- 导出与显示模式工具栏 -->
     <div id="resultToolbar" class="result-toolbar hidden">
-      <div class="segmented">
+      <div id="displayModeSegmented" class="segmented">
         <button id="modeBadge" type="button" class="seg-btn active">彩色标签</button>
         <button id="modeText" type="button" class="seg-btn">纯文字</button>
+      </div>
+      <div id="digitToolbarHint" class="hidden" style="font-size:12px;color:#64748b;font-weight:500;">
+        按出现次数从多到少排序
       </div>
 
       <div class="btn-group">
@@ -751,19 +866,19 @@
 
       <div class="result-head">
         <div>
-          <h2 class="result-title">01-49 号码出现频率统计</h2>
+          <h2 id="resultTitle" class="result-title">01-49 号码出现频率统计</h2>
           <p id="summaryText" class="summary-text"></p>
         </div>
-        <div class="legend">
+        <div id="waveLegend" class="legend">
           <span class="legend-item"><span class="legend-dot" style="background-color: #dc2626;"></span>红波</span>
-          <span class="legend-item"><span class="legend-dot" style="background-color: #16a34a;"></span>绿波</span>
+          <span class="legend-item"><span class="legend-dot" style="background-color: #65a30d;"></span>绿波</span>
           <span class="legend-item"><span class="legend-dot" style="background-color: #2563eb;"></span>蓝波</span>
         </div>
       </div>
 
       <div class="table-wrap">
         <table class="stats-table">
-          <thead>
+          <thead id="tableHead">
             <tr>
               <th class="col-freq">次数</th>
               <th class="col-count">个数</th>
@@ -775,7 +890,7 @@
       </div>
 
       <div class="result-foot">
-        <span>共覆盖 01-49 全部 49 个号码</span>
+        <span id="footNote">共覆盖 01-49 全部 49 个号码</span>
         <span id="timestampText" class="mono"></span>
       </div>
     </section>
@@ -829,23 +944,43 @@
 【11 34 49 05 22 38 16】
 【18 26 07 39 13 28 45】`;
 
+    const TEST_DATA_DIGITS = `123568
+135789
+024678
+012367
+234569
+012347
+234678
+012456
+234678`;
+
     const inputEl = document.getElementById('inputData');
     const warningBox = document.getElementById('warningBox');
     const warningText = document.getElementById('warningText');
     const resultToolbar = document.getElementById('resultToolbar');
+    const displayModeSegmented = document.getElementById('displayModeSegmented');
+    const digitToolbarHint = document.getElementById('digitToolbarHint');
     const captureArea = document.getElementById('captureArea');
     const emptyState = document.getElementById('emptyState');
+    const resultTitle = document.getElementById('resultTitle');
+    const waveLegend = document.getElementById('waveLegend');
     const summaryText = document.getElementById('summaryText');
+    const tableHead = document.getElementById('tableHead');
     const tableBody = document.getElementById('tableBody');
+    const footNote = document.getElementById('footNote');
     const timestampText = document.getElementById('timestampText');
     const modeBadgeBtn = document.getElementById('modeBadge');
     const modeTextBtn = document.getElementById('modeText');
+    const tabBallMode = document.getElementById('tabBallMode');
+    const tabDigitMode = document.getElementById('tabDigitMode');
     const toastEl = document.getElementById('toast');
     const toastMsg = document.getElementById('toastMsg');
     const toastIcon = document.getElementById('toastIcon');
 
+    let statsMode = 'ball'; // 'ball' | 'digit'
     let displayMode = 'badge';
     let lastResult = null;
+    let lastDigitResult = null;
     let toastTimer = null;
 
     function getWaveClass(numStr, mode) {
@@ -912,7 +1047,115 @@
       return { validTotal, invalidList, groups, missingNums };
     }
 
+    function parseDigits(rawText) {
+      const counts = new Array(10).fill(0);
+      const nonEmptyLines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const groupLengths = nonEmptyLines.map(line => (line.match(/\d/g) || []).length).filter(len => len > 0);
+      const allDigits = rawText.match(/\d/g) || [];
+
+      for (const ch of allDigits) {
+        counts[parseInt(ch, 10)]++;
+      }
+
+      const items = counts.map((count, digit) => ({ digit, count }))
+        .sort((a, b) => (b.count - a.count) || (a.digit - b.digit));
+
+      const maxCount = items[0] ? items[0].count : 0;
+      const sameLength = groupLengths.length > 0 && groupLengths.every(len => len === groupLengths[0]);
+
+      return {
+        totalDigits: allDigits.length,
+        groupCount: groupLengths.length,
+        uniformLength: sameLength ? groupLengths[0] : null,
+        maxCount,
+        items
+      };
+    }
+
+    function renderDigitResult(result) {
+      warningBox.classList.add('hidden');
+      if (result.totalDigits === 0) {
+        resultToolbar.classList.add('hidden');
+        captureArea.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        showToast('未检测到 0-9 数字', 'warn');
+        return;
+      }
+
+      resultTitle.textContent = '0-9 数字出现次数统计';
+      waveLegend.classList.add('hidden');
+      displayModeSegmented.classList.add('hidden');
+      digitToolbarHint.classList.remove('hidden');
+      footNote.textContent = '按出现次数降序排列（同次数按数字升序）';
+
+      if (result.uniformLength !== null && result.groupCount > 1) {
+        summaryText.innerHTML = `共统计 <span class="summary-num mono">${result.groupCount}</span> 组 × <span class="summary-num mono">${result.uniformLength}</span> 位 = <span class="summary-num mono">${result.totalDigits}</span> 个数字。`;
+      } else {
+        summaryText.innerHTML = `共统计 <span class="summary-num mono">${result.totalDigits}</span> 个数字（范围 0-9）。`;
+      }
+
+      tableHead.innerHTML = `
+        <tr>
+          <th style="width:52px;text-align:center;">排名</th>
+          <th style="width:68px;text-align:center;">数字</th>
+          <th style="width:76px;text-align:center;">出现次数</th>
+          <th>占比分布</th>
+        </tr>
+      `;
+
+      tableBody.innerHTML = '';
+      result.items.forEach((item, idx) => {
+        const tr = document.createElement('tr');
+        if (idx % 2 === 1) tr.className = 'row-alt';
+
+        const rank = idx + 1;
+        const rankClass = rank <= 3 && item.count > 0 ? `digit-rank digit-rank-${rank}` : 'digit-rank';
+        const isTop = item.count === result.maxCount && item.count > 0;
+        const pct = result.maxCount > 0 ? Math.round((item.count / result.maxCount) * 100) : 0;
+        const barClass = item.count === 0 ? 'bar-fill bar-fill-low' : (isTop ? 'bar-fill bar-fill-top' : 'bar-fill');
+
+        const tdRank = document.createElement('td');
+        tdRank.style.textAlign = 'center';
+        tdRank.innerHTML = `<span class="${rankClass} mono">${rank}</span>`;
+
+        const tdDigit = document.createElement('td');
+        tdDigit.style.textAlign = 'center';
+        tdDigit.innerHTML = `<span class="digit-badge${isTop ? ' digit-badge-top' : ''} mono">${item.digit}</span>`;
+
+        const tdCount = document.createElement('td');
+        tdCount.className = 'digit-count-num mono';
+        tdCount.textContent = String(item.count);
+
+        const tdBar = document.createElement('td');
+        tdBar.innerHTML = `<div class="bar-track"><div class="${barClass}" style="width:${pct}%"></div></div>`;
+
+        tr.appendChild(tdRank);
+        tr.appendChild(tdDigit);
+        tr.appendChild(tdCount);
+        tr.appendChild(tdBar);
+        tableBody.appendChild(tr);
+      });
+
+      timestampText.textContent = `统计时间：${formatNow()}`;
+      emptyState.classList.add('hidden');
+      resultToolbar.classList.remove('hidden');
+      captureArea.classList.remove('hidden');
+    }
+
     function renderResult(result) {
+      resultTitle.textContent = '01-49 号码出现频率统计';
+      waveLegend.classList.remove('hidden');
+      displayModeSegmented.classList.remove('hidden');
+      digitToolbarHint.classList.add('hidden');
+      footNote.textContent = '共覆盖 01-49 全部 49 个号码';
+      tableHead.innerHTML = `
+        <tr>
+          <th class="col-freq">次数</th>
+          <th class="col-count">个数</th>
+          <th>号码</th>
+        </tr>
+      `;
+
       if (result.invalidList.length > 0) {
         warningText.textContent = `检测到 ${result.invalidList.length} 个超出范围(01-49)的无效数字已自动过滤：${result.invalidList.join(', ')}`;
         warningBox.classList.remove('hidden');
@@ -988,11 +1231,54 @@
         resultToolbar.classList.add('hidden');
         captureArea.classList.add('hidden');
         emptyState.classList.remove('hidden');
-        showToast('请先输入或粘贴号码文本', 'warn');
+        showToast('请先输入或粘贴文本', 'warn');
         return;
       }
-      lastResult = parseAndAnalyze(text);
-      renderResult(lastResult);
+      if (statsMode === 'digit') {
+        lastDigitResult = parseDigits(text);
+        renderDigitResult(lastDigitResult);
+      } else {
+        lastResult = parseAndAnalyze(text);
+        renderResult(lastResult);
+      }
+    }
+
+    function switchMode(newMode) {
+      statsMode = newMode;
+      const isBall = newMode === 'ball';
+      tabBallMode.classList.toggle('active', isBall);
+      tabBallMode.setAttribute('aria-selected', String(isBall));
+      tabDigitMode.classList.toggle('active', !isBall);
+      tabDigitMode.setAttribute('aria-selected', String(!isBall));
+
+      inputEl.placeholder = isBall
+        ? '请直接粘贴包含 01-49 号码的任意文本，例如：\n23 07 39 46 48 26 13】\n【33 24 38 20 03 15 35】'
+        : '请直接粘贴 0-9 数字文本（每行一组），例如：\n123568\n135789\n024678';
+
+      warningBox.classList.add('hidden');
+      if (inputEl.value.trim()) {
+        runAnalyze();
+      } else {
+        resultToolbar.classList.add('hidden');
+        captureArea.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+      }
+    }
+
+    function buildDigitPlainText(result) {
+      const lines = [];
+      if (result.uniformLength !== null && result.groupCount > 1) {
+        lines.push(`共统计 ${result.groupCount} 组 × ${result.uniformLength} 位 = ${result.totalDigits} 个数字。`);
+      } else {
+        lines.push(`共统计 ${result.totalDigits} 个数字（范围 0-9）。`);
+      }
+      lines.push('');
+      lines.push('数字 | 出现次数');
+      lines.push('---|---');
+      for (const item of result.items) {
+        lines.push(`${item.digit} | ${item.count}`);
+      }
+      return lines.join('\n');
     }
 
     function buildPlainTextTable(result) {
@@ -1010,17 +1296,27 @@
       return lines.join('\n');
     }
 
+    tabBallMode.addEventListener('click', () => switchMode('ball'));
+    tabDigitMode.addEventListener('click', () => switchMode('digit'));
+
     document.getElementById('btnAnalyze').addEventListener('click', runAnalyze);
 
     document.getElementById('btnLoadTest').addEventListener('click', () => {
-      inputEl.value = TEST_DATA;
-      runAnalyze();
-      showToast('已加载测试数据（140 个有效号码）');
+      if (statsMode === 'digit') {
+        inputEl.value = TEST_DATA_DIGITS;
+        runAnalyze();
+        showToast('已加载 0-9 测试数据（9 组 × 6 位）');
+      } else {
+        inputEl.value = TEST_DATA;
+        runAnalyze();
+        showToast('已加载测试数据（140 个有效号码）');
+      }
     });
 
     document.getElementById('btnClear').addEventListener('click', () => {
       inputEl.value = '';
       lastResult = null;
+      lastDigitResult = null;
       warningBox.classList.add('hidden');
       resultToolbar.classList.add('hidden');
       captureArea.classList.add('hidden');
@@ -1050,8 +1346,9 @@
     });
 
     document.getElementById('btnCopyText').addEventListener('click', async () => {
-      if (!lastResult) return;
-      const text = buildPlainTextTable(lastResult);
+      const hasData = statsMode === 'digit' ? lastDigitResult : lastResult;
+      if (!hasData) return;
+      const text = statsMode === 'digit' ? buildDigitPlainText(lastDigitResult) : buildPlainTextTable(lastResult);
       try {
         await navigator.clipboard.writeText(text);
         showToast('已复制纯文本表格');
@@ -1069,7 +1366,8 @@
     });
 
     document.getElementById('btnExportImg').addEventListener('click', async () => {
-      if (!lastResult || captureArea.classList.contains('hidden')) return;
+      const hasData = statsMode === 'digit' ? lastDigitResult : lastResult;
+      if (!hasData || captureArea.classList.contains('hidden')) return;
       if (typeof html2canvas === 'undefined') {
         showToast('当前环境无法加载截图组件，请直接手机截屏保存', 'warn');
         return;
