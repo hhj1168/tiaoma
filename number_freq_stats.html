@@ -1323,7 +1323,7 @@
             const wx = getBallWuxing(n, currentLunarYear);
             const tile = document.createElement('span');
             tile.className = `ball-tile ${getWaveClass(n, 'badge')}`;
-            tile.innerHTML = `<span class="ball-tile-num">${n}</span><span class="ball-tile-wx wx-${wx}">${wx}</span>`;
+            tile.innerHTML = `<span class="ball-tile-num">${n}</span><span class="ball-tile-wx ${getWaveClass(n, 'text')}">${wx}</span>`;
             wrap.appendChild(tile);
           }
           tdNums.appendChild(wrap);
@@ -1333,7 +1333,8 @@
           wrap.innerHTML = group.nums
             .map(n => {
               const wx = getBallWuxing(n, currentLunarYear);
-              return `<span class="${getWaveClass(n, 'text')}">${n}</span><span class="wx-${wx}" style="font-size:11px;font-weight:700;margin-left:1px;">${wx}</span>`;
+              const waveTextClass = getWaveClass(n, 'text');
+              return `<span class="${waveTextClass}">${n}</span><span class="${waveTextClass}" style="font-size:11px;font-weight:700;margin-left:1px;">${wx}</span>`;
             })
             .join('<span class="text-sep">、</span>');
           tdNums.appendChild(wrap);
