@@ -606,18 +606,33 @@
                 const refYear = 2025;
                 const refIdx = 5; // Snake
                 const diff = year - refYear;
-                const currentIdx = (refIdx + diff) % 12;
+                const currentIdx = ((refIdx + diff) % 12 + 12) % 12;
+
+                // 六十甲子纳音五行表（每两年共享一个五行，1984 甲子年为 0）
+                const nayinElements = [
+                    "金", "火", "木", "土", "金", "火", "水", "土", "金", "木",
+                    "水", "土", "火", "木", "水", "金", "火", "木", "土", "金",
+                    "火", "水", "土", "金", "木", "水", "土", "火", "木", "水"
+                ];
+                const getWuxingByYear = (y) => {
+                    const jiazi = ((y - 1984) % 60 + 60) % 60;
+                    return nayinElements[Math.floor(jiazi / 2)];
+                };
 
                 this.zodiacMap = {};
+                this.wuxingMap = { "金": new Set(), "木": new Set(), "水": new Set(), "火": new Set(), "土": new Set() };
                 this.wildNumbers = new Set();
                 this.domesticNumbers = new Set();
 
                 for (let n = 1; n <= 49; n++) {
-                    const zIdx = (currentIdx - (n - 1) + 120) % 12;
+                    const zIdx = ((currentIdx - (n - 1)) % 12 + 12) % 12;
                     const zodiac = this.zodiacOrder[zIdx];
 
                     if (!this.zodiacMap[zodiac]) this.zodiacMap[zodiac] = new Set();
                     this.zodiacMap[zodiac].add(n);
+
+                    const wx = getWuxingByYear(year - (n - 1));
+                    this.wuxingMap[wx].add(n);
 
                     if (this.wildZodiacs.has(zodiac)) this.wildNumbers.add(n);
                     if (this.domesticZodiacs.has(zodiac)) this.domesticNumbers.add(n);
@@ -659,11 +674,11 @@
                     "4頭": n >= 40 && n < 50,
                     "野獸": this.wildNumbers.has(n),
                     "家肖": this.domesticNumbers.has(n),
-                    "金": [3, 4, 11, 12, 25, 26, 33, 34, 41, 42].includes(n),
-                    "木": [7, 8, 15, 16, 23, 24, 37, 38, 45, 46].includes(n),
-                    "水": [13, 14, 21, 22, 29, 30, 43, 44].includes(n),
-                    "火": [1, 2, 9, 10, 17, 18, 31, 32, 39, 40, 47, 48].includes(n),
-                    "土": [5, 6, 19, 20, 27, 28, 35, 36, 49].includes(n)
+                    "金": this.wuxingMap["金"].has(n),
+                    "木": this.wuxingMap["木"].has(n),
+                    "水": this.wuxingMap["水"].has(n),
+                    "火": this.wuxingMap["火"].has(n),
+                    "土": this.wuxingMap["土"].has(n)
                 };
 
                 for (let i = 0; i < 10; i++) rules[`${i}尾`] = (n % 10 === i);

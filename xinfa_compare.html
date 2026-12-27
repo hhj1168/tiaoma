@@ -458,7 +458,11 @@
 <div class="container">
   <header>
     <h1>心法号码对照助手</h1>
-    <p>输入号码即刻呈现【波色 · 生肖 · 五行】规律</p>
+    <p>输入号码即刻呈现【波色 · 生肖 · 五行】规律（波色固定，生肖与五行随农历年份自动顺移）</p>
+    <div style="margin-top:10px;display:inline-flex;align-items:center;gap:8px;background:#1e293b;border:1px solid #334155;padding:6px 12px;border-radius:10px;">
+      <span style="font-size:13px;color:#94a3b8;">当前年份</span>
+      <select id="xinfaYearSelect" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:3px 8px;font-size:13px;font-weight:600;cursor:pointer;outline:none;"></select>
+    </div>
   </header>
 
   <!-- 输入面板 -->
@@ -548,58 +552,93 @@
 </div>
 
 <script>
-  // 完整 49 号码心法映射数据库
-  const DATA_MAP = {
-    1:  { num: '01', color: 'red', wave: '红波', zodiac: '马', wuxing: '水' },
-    2:  { num: '02', color: 'red', wave: '红波', zodiac: '蛇', wuxing: '火' },
-    3:  { num: '03', color: 'blue', wave: '蓝波', zodiac: '龙', wuxing: '火' },
-    4:  { num: '04', color: 'blue', wave: '蓝波', zodiac: '兔', wuxing: '金' },
-    5:  { num: '05', color: 'green', wave: '绿波', zodiac: '虎', wuxing: '金' },
-    6:  { num: '06', color: 'green', wave: '绿波', zodiac: '牛', wuxing: '土' },
-    7:  { num: '07', color: 'red', wave: '红波', zodiac: '鼠', wuxing: '土' },
-    8:  { num: '08', color: 'red', wave: '红波', zodiac: '猪', wuxing: '木' },
-    9:  { num: '09', color: 'blue', wave: '蓝波', zodiac: '狗', wuxing: '木' },
-    10: { num: '10', color: 'blue', wave: '蓝波', zodiac: '鸡', wuxing: '火' },
-    11: { num: '11', color: 'green', wave: '绿波', zodiac: '猴', wuxing: '火' },
-    12: { num: '12', color: 'red', wave: '红波', zodiac: '羊', wuxing: '金' },
-    13: { num: '13', color: 'red', wave: '红波', zodiac: '马', wuxing: '金' },
-    14: { num: '14', color: 'blue', wave: '蓝波', zodiac: '蛇', wuxing: '水' },
-    15: { num: '15', color: 'blue', wave: '蓝波', zodiac: '龙', wuxing: '水' },
-    16: { num: '16', color: 'green', wave: '绿波', zodiac: '兔', wuxing: '木' },
-    17: { num: '17', color: 'green', wave: '绿波', zodiac: '虎', wuxing: '木' },
-    18: { num: '18', color: 'red', wave: '红波', zodiac: '牛', wuxing: '火' },
-    19: { num: '19', color: 'red', wave: '红波', zodiac: '鼠', wuxing: '火' },
-    20: { num: '20', color: 'blue', wave: '蓝波', zodiac: '猪', wuxing: '土' },
-    21: { num: '21', color: 'green', wave: '绿波', zodiac: '狗', wuxing: '土' },
-    22: { num: '22', color: 'green', wave: '绿波', zodiac: '鸡', wuxing: '水' },
-    23: { num: '23', color: 'red', wave: '红波', zodiac: '猴', wuxing: '水' },
-    24: { num: '24', color: 'red', wave: '红波', zodiac: '羊', wuxing: '木' },
-    25: { num: '25', color: 'blue', wave: '蓝波', zodiac: '马', wuxing: '木' },
-    26: { num: '26', color: 'blue', wave: '蓝波', zodiac: '蛇', wuxing: '金' },
-    27: { num: '27', color: 'green', wave: '绿波', zodiac: '龙', wuxing: '金' },
-    28: { num: '28', color: 'green', wave: '绿波', zodiac: '兔', wuxing: '土' },
-    29: { num: '29', color: 'red', wave: '红波', zodiac: '虎', wuxing: '土' },
-    30: { num: '30', color: 'red', wave: '红波', zodiac: '牛', wuxing: '水' },
-    31: { num: '31', color: 'blue', wave: '蓝波', zodiac: '鼠', wuxing: '水' },
-    32: { num: '32', color: 'green', wave: '绿波', zodiac: '猪', wuxing: '火' },
-    33: { num: '33', color: 'green', wave: '绿波', zodiac: '狗', wuxing: '火' },
-    34: { num: '34', color: 'red', wave: '红波', zodiac: '鸡', wuxing: '金' },
-    35: { num: '35', color: 'red', wave: '红波', zodiac: '猴', wuxing: '金' },
-    36: { num: '36', color: 'blue', wave: '蓝波', zodiac: '羊', wuxing: '土' },
-    37: { num: '37', color: 'blue', wave: '蓝波', zodiac: '马', wuxing: '土' },
-    38: { num: '38', color: 'green', wave: '绿波', zodiac: '蛇', wuxing: '木' },
-    39: { num: '39', color: 'green', wave: '绿波', zodiac: '龙', wuxing: '木' },
-    40: { num: '40', color: 'red', wave: '红波', zodiac: '兔', wuxing: '火' },
-    41: { num: '41', color: 'blue', wave: '蓝波', zodiac: '虎', wuxing: '火' },
-    42: { num: '42', color: 'blue', wave: '蓝波', zodiac: '牛', wuxing: '金' },
-    43: { num: '43', color: 'green', wave: '绿波', zodiac: '鼠', wuxing: '金' },
-    44: { num: '44', color: 'green', wave: '绿波', zodiac: '猪', wuxing: '水' },
-    45: { num: '45', color: 'red', wave: '红波', zodiac: '狗', wuxing: '水' },
-    46: { num: '46', color: 'red', wave: '红波', zodiac: '鸡', wuxing: '木' },
-    47: { num: '47', color: 'blue', wave: '蓝波', zodiac: '猴', wuxing: '木' },
-    48: { num: '48', color: 'blue', wave: '蓝波', zodiac: '羊', wuxing: '火' },
-    49: { num: '49', color: 'green', wave: '绿波', zodiac: '马', wuxing: '火' }
+  // 永久固定的波色规则
+  const WAVE_RED = new Set([1, 2, 7, 8, 12, 13, 18, 19, 23, 24, 29, 30, 34, 35, 40, 45, 46]);
+  const WAVE_BLUE = new Set([3, 4, 9, 10, 14, 15, 20, 25, 26, 31, 36, 37, 41, 42, 47, 48]);
+  const ZODIAC_ORDER = ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'];
+  // 六十甲子纳音五行（1984 甲子年为 0，每两年共享一个五行）
+  const NAYIN_ELEMENTS = [
+    '金','火','木','土','金','火','水','土','金','木',
+    '水','土','火','木','水','金','火','木','土','金',
+    '火','水','土','金','木','水','土','火','木','水'
+  ];
+  // 农历正月初一（腊月三十夜里 00:00 切换）
+  const LUNAR_NEW_YEAR_DATES = {
+    2024: '2024-02-10',
+    2025: '2025-01-29',
+    2026: '2026-02-17',
+    2027: '2027-02-06',
+    2028: '2028-01-26',
+    2029: '2029-02-13',
+    2030: '2030-02-03',
+    2031: '2031-01-23',
+    2032: '2032-02-11',
+    2033: '2033-01-31',
+    2034: '2034-02-19',
+    2035: '2035-02-08'
   };
+
+  function getCurrentLunarYear() {
+    const now = new Date();
+    const y = now.getFullYear();
+    if (LUNAR_NEW_YEAR_DATES[y]) {
+      const [ly, lm, ld] = LUNAR_NEW_YEAR_DATES[y].split('-').map(Number);
+      const lny = new Date(ly, lm - 1, ld);
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (today < lny) return y - 1;
+    }
+    return y;
+  }
+
+  function getZodiacByYear(y) {
+    // 2025 蛇(5)，2026 马(6)，2027 羊(7)
+    const idx = ((5 + (y - 2025)) % 12 + 12) % 12;
+    return ZODIAC_ORDER[idx];
+  }
+
+  function getWuxingByYear(y) {
+    const jiazi = ((y - 1984) % 60 + 60) % 60;
+    return NAYIN_ELEMENTS[Math.floor(jiazi / 2)];
+  }
+
+  let DATA_MAP = {};
+  let currentLunarYear = getCurrentLunarYear();
+
+  function buildDataMap(year) {
+    const map = {};
+    for (let n = 1; n <= 49; n++) {
+      const color = WAVE_RED.has(n) ? 'red' : (WAVE_BLUE.has(n) ? 'blue' : 'green');
+      const wave = color === 'red' ? '红波' : (color === 'blue' ? '蓝波' : '绿波');
+      map[n] = {
+        num: String(n).padStart(2, '0'),
+        color,
+        wave,
+        zodiac: getZodiacByYear(year - (n - 1)),
+        wuxing: getWuxingByYear(year - (n - 1))
+      };
+    }
+    DATA_MAP = map;
+  }
+
+  // 初始化年份选择器并生成对应年份的 49 号码映射表
+  (function initYearSelector() {
+    const select = document.getElementById('xinfaYearSelect');
+    if (select) {
+      for (let y = 2024; y <= 2035; y++) {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = `${y} ${getZodiacByYear(y)}年`;
+        if (y === currentLunarYear) opt.selected = true;
+        select.appendChild(opt);
+      }
+      select.addEventListener('change', (e) => {
+        currentLunarYear = parseInt(e.target.value, 10);
+        buildDataMap(currentLunarYear);
+        processInput();
+      });
+    }
+    buildDataMap(currentLunarYear);
+  })();
 
   let currentView = 'grid';
   let parsedResults = [];
