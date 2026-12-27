@@ -486,6 +486,65 @@
       letter-spacing: 0.02em;
     }
 
+    /* 双层号码+五行胶囊（inline-block + 精确 line-height，保证截图居中） */
+    .ball-tile {
+      display: inline-block;
+      width: 36px;
+      text-align: center;
+      border-radius: 8px;
+      overflow: hidden;
+      vertical-align: middle;
+      margin: 0 6px 7px 0;
+      box-sizing: border-box;
+    }
+    .ball-tile-num {
+      display: block;
+      height: 25px;
+      line-height: 25px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      letter-spacing: 0.02em;
+    }
+    .ball-tile-wx {
+      display: block;
+      height: 15px;
+      line-height: 14px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.78);
+      border-top: 1px solid rgba(15, 23, 42, 0.08);
+    }
+    .wx-金 { color: #b45309; }
+    .wx-木 { color: #15803d; }
+    .wx-水 { color: #0369a1; }
+    .wx-火 { color: #dc2626; }
+    .wx-土 { color: #92400e; }
+
+    /* 年份选择下拉 */
+    .year-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: #475569;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .year-chip select {
+      border: none;
+      background: transparent;
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      outline: none;
+    }
+
     /* 顶部功能切换标签（01-49 号码统计 / 0-9 数字统计） */
     .mode-tabs {
       display: grid;
@@ -839,6 +898,10 @@
         <button id="modeBadge" type="button" class="seg-btn active">彩色标签</button>
         <button id="modeText" type="button" class="seg-btn">纯文字</button>
       </div>
+      <div id="yearSelectorWrap" class="year-chip">
+        <span>农历年份</span>
+        <select id="statsYearSelect" aria-label="选择农历年份"></select>
+      </div>
       <div id="digitToolbarHint" class="hidden" style="font-size:12px;color:#64748b;font-weight:500;">
         按出现次数从多到少排序
       </div>
@@ -919,6 +982,48 @@
     const GREEN_BALLS = new Set(['05','06','11','16','17','21','22','27','28','32','33','38','39','43','44','49']);
     const BLUE_BALLS = new Set(['03','04','09','10','14','15','20','25','26','31','36','37','41','42','47','48']);
 
+    const ZODIAC_ORDER = ['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪'];
+    // 六十甲子纳音五行（1984 甲子年为 0，每两年共享一个五行）
+    const NAYIN_ELEMENTS = [
+      '金','火','木','土','金','火','水','土','金','木',
+      '水','土','火','木','水','金','火','木','土','金',
+      '火','水','土','金','木','水','土','火','木','水'
+    ];
+    // 农历正月初一（腊月三十夜里 00:00 切换）
+    const LUNAR_NEW_YEAR_DATES = {
+      2024: '2024-02-10', 2025: '2025-01-29', 2026: '2026-02-17',
+      2027: '2027-02-06', 2028: '2028-01-26', 2029: '2029-02-13',
+      2030: '2030-02-03', 2031: '2031-01-23', 2032: '2032-02-11',
+      2033: '2033-01-31', 2034: '2034-02-19', 2035: '2035-02-08'
+    };
+
+    function getCurrentLunarYear() {
+      const now = new Date();
+      const y = now.getFullYear();
+      if (LUNAR_NEW_YEAR_DATES[y]) {
+        const [ly, lm, ld] = LUNAR_NEW_YEAR_DATES[y].split('-').map(Number);
+        const lny = new Date(ly, lm - 1, ld);
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        if (today < lny) return y - 1;
+      }
+      return y;
+    }
+
+    function getZodiacByYear(y) {
+      const idx = ((5 + (y - 2025)) % 12 + 12) % 12;
+      return ZODIAC_ORDER[idx];
+    }
+
+    function getWuxingByYear(y) {
+      const jiazi = ((y - 1984) % 60 + 60) % 60;
+      return NAYIN_ELEMENTS[Math.floor(jiazi / 2)];
+    }
+
+    function getBallWuxing(numStr, lunarYear) {
+      const n = parseInt(numStr, 10);
+      return getWuxingByYear(lunarYear - (n - 1));
+    }
+
     const TEST_DATA = `23 07 39 46 48 26 13】
 【33 24 38 20 03 15 35】
 【27 16 30 05 47 28 12】
@@ -959,6 +1064,8 @@
     const warningText = document.getElementById('warningText');
     const resultToolbar = document.getElementById('resultToolbar');
     const displayModeSegmented = document.getElementById('displayModeSegmented');
+    const yearSelectorWrap = document.getElementById('yearSelectorWrap');
+    const statsYearSelect = document.getElementById('statsYearSelect');
     const digitToolbarHint = document.getElementById('digitToolbarHint');
     const captureArea = document.getElementById('captureArea');
     const emptyState = document.getElementById('emptyState');
@@ -979,9 +1086,23 @@
 
     let statsMode = 'ball'; // 'ball' | 'digit'
     let displayMode = 'badge';
+    let currentLunarYear = getCurrentLunarYear();
     let lastResult = null;
     let lastDigitResult = null;
     let toastTimer = null;
+
+    // 初始化农历年份选择器（自动识别当前农历年份）
+    for (let y = 2024; y <= 2035; y++) {
+      const opt = document.createElement('option');
+      opt.value = y;
+      opt.textContent = `${y} ${getZodiacByYear(y)}年`;
+      if (y === currentLunarYear) opt.selected = true;
+      statsYearSelect.appendChild(opt);
+    }
+    statsYearSelect.addEventListener('change', (e) => {
+      currentLunarYear = parseInt(e.target.value, 10);
+      if (statsMode === 'ball' && lastResult) renderResult(lastResult);
+    });
 
     function getWaveClass(numStr, mode) {
       if (RED_BALLS.has(numStr)) return mode === 'badge' ? 'ball-red' : 'text-red-wave';
@@ -1085,6 +1206,7 @@
       resultTitle.textContent = '0-9 数字出现次数统计';
       waveLegend.classList.add('hidden');
       displayModeSegmented.classList.add('hidden');
+      yearSelectorWrap.classList.add('hidden');
       digitToolbarHint.classList.remove('hidden');
       footNote.textContent = '按出现次数降序排列（同次数按数字升序）';
 
@@ -1143,11 +1265,12 @@
     }
 
     function renderResult(result) {
-      resultTitle.textContent = '01-49 号码出现频率统计';
+      resultTitle.textContent = `01-49 号码频率与五行统计（${currentLunarYear} ${getZodiacByYear(currentLunarYear)}年）`;
       waveLegend.classList.remove('hidden');
       displayModeSegmented.classList.remove('hidden');
+      yearSelectorWrap.classList.remove('hidden');
       digitToolbarHint.classList.add('hidden');
-      footNote.textContent = '共覆盖 01-49 全部 49 个号码';
+      footNote.textContent = `共覆盖 01-49 全部 49 个号码 · 五行按 ${currentLunarYear} 农历年计算`;
       tableHead.innerHTML = `
         <tr>
           <th class="col-freq">次数</th>
@@ -1197,17 +1320,21 @@
           const wrap = document.createElement('div');
           wrap.className = 'badge-wrap';
           for (const n of group.nums) {
-            const span = document.createElement('span');
-            span.className = `num-badge ${getWaveClass(n, 'badge')}`;
-            span.textContent = n;
-            wrap.appendChild(span);
+            const wx = getBallWuxing(n, currentLunarYear);
+            const tile = document.createElement('span');
+            tile.className = `ball-tile ${getWaveClass(n, 'badge')}`;
+            tile.innerHTML = `<span class="ball-tile-num">${n}</span><span class="ball-tile-wx wx-${wx}">${wx}</span>`;
+            wrap.appendChild(tile);
           }
           tdNums.appendChild(wrap);
         } else {
           const wrap = document.createElement('div');
           wrap.className = 'text-wrap mono';
           wrap.innerHTML = group.nums
-            .map(n => `<span class="${getWaveClass(n, 'text')}">${n}</span>`)
+            .map(n => {
+              const wx = getBallWuxing(n, currentLunarYear);
+              return `<span class="${getWaveClass(n, 'text')}">${n}</span><span class="wx-${wx}" style="font-size:11px;font-weight:700;margin-left:1px;">${wx}</span>`;
+            })
             .join('<span class="text-sep">、</span>');
           tdNums.appendChild(wrap);
         }
