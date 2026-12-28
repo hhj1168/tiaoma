@@ -1074,6 +1074,14 @@
           <div id="wuxingMissingBox" class="extra-missing"></div>
           <div id="wuxingChips" class="extra-chips"></div>
         </div>
+
+        <div id="otherHanziCard" class="extra-card hidden" style="grid-column: 1 / -1;">
+          <div class="extra-card-head">
+            <span class="extra-card-title">其他汉字出现次数统计</span>
+            <span id="otherHanziSub" class="extra-card-sub">从多到少排序</span>
+          </div>
+          <div id="otherHanziChips" class="extra-chips"></div>
+        </div>
       </div>
 
       <div class="result-foot">
@@ -1209,6 +1217,9 @@
     const zodiacChips = document.getElementById('zodiacChips');
     const wuxingMissingBox = document.getElementById('wuxingMissingBox');
     const wuxingChips = document.getElementById('wuxingChips');
+    const otherHanziCard = document.getElementById('otherHanziCard');
+    const otherHanziSub = document.getElementById('otherHanziSub');
+    const otherHanziChips = document.getElementById('otherHanziChips');
     const footNote = document.getElementById('footNote');
     const timestampText = document.getElementById('timestampText');
     const modeBadgeBtn = document.getElementById('modeBadge');
@@ -1365,13 +1376,15 @@
       const maxCount = items[0] ? items[0].count : 0;
       const sameLength = groupLengths.length > 0 && groupLengths.every(len => len === groupLengths[0]);
 
-      // 同时统计文本中的生肖汉字和五行汉字
+      // 同时统计文本中的生肖汉字、五行汉字和其他所有汉字
       const zCounts = {};
       const wxCounts = {};
+      const otherCounts = {};
       ZODIAC_ORDER.forEach(z => zCounts[z] = 0);
       WUXING_ORDER.forEach(w => wxCounts[w] = 0);
       let totalZodiac = 0;
       let totalWuxing = 0;
+      let totalOtherHanzi = 0;
 
       for (const ch of rawText) {
         const normZ = ZODIAC_TRAD_MAP[ch] || ch;
@@ -1381,10 +1394,17 @@
         } else if (Object.prototype.hasOwnProperty.call(wxCounts, ch)) {
           wxCounts[ch]++;
           totalWuxing++;
+        } else if (/[\u4e00-\u9fff]/.test(ch)) {
+          otherCounts[ch] = (otherCounts[ch] || 0) + 1;
+          totalOtherHanzi++;
         }
       }
 
+      // 有效数据行数（包含数字或汉字的非空行）
+      const validRowCount = nonEmptyLines.filter(line => /[\d\u4e00-\u9fff]/.test(line)).length;
+
       return {
+        validRowCount,
         totalDigits: allDigits.length,
         groupCount: groupLengths.length,
         uniformLength: sameLength ? groupLengths[0] : null,
@@ -1392,19 +1412,21 @@
         items,
         zCounts,
         wxCounts,
+        otherCounts,
         totalZodiac,
-        totalWuxing
+        totalWuxing,
+        totalOtherHanzi
       };
     }
 
     function renderDigitResult(result) {
       warningBox.classList.add('hidden');
-      const hasAny = result.totalDigits > 0 || result.totalZodiac > 0 || result.totalWuxing > 0;
+      const hasAny = result.totalDigits > 0 || result.totalZodiac > 0 || result.totalWuxing > 0 || result.totalOtherHanzi > 0;
       if (!hasAny) {
         resultToolbar.classList.add('hidden');
         captureArea.classList.add('hidden');
         emptyState.classList.remove('hidden');
-        showToast('未检测到 0-9 数字、生肖或五行汉字', 'warn');
+        showToast('未检测到数字或汉字', 'warn');
         return;
       }
 
@@ -1412,6 +1434,7 @@
       if (result.totalDigits > 0) parts.push('0-9 数字');
       if (result.totalZodiac > 0) parts.push('生肖');
       if (result.totalWuxing > 0) parts.push('五行');
+      if (result.totalOtherHanzi > 0) parts.push('其他汉字');
       resultTitle.textContent = `${parts.join(' / ')}出现次数统计`;
 
       waveLegend.classList.add('hidden');
@@ -1421,20 +1444,25 @@
       footNote.textContent = '按出现次数从多到少排列';
 
       const sumParts = [];
+      sumParts.push(`有效数据 <span class="summary-num mono">${result.validRowCount}</span> 组`);
       if (result.totalDigits > 0) {
         if (result.uniformLength !== null && result.groupCount > 1) {
-          sumParts.push(`数字 <span class="summary-num mono">${result.groupCount}</span> 组 × <span class="summary-num mono">${result.uniformLength}</span> 位 = <span class="summary-num mono">${result.totalDigits}</span> 个`);
+          sumParts.push(`数字 <span class="summary-num mono">${result.totalDigits}</span> 个（${result.groupCount}×${result.uniformLength}）`);
         } else {
           sumParts.push(`数字 <span class="summary-num mono">${result.totalDigits}</span> 个`);
         }
       }
       if (result.totalZodiac > 0) {
-        sumParts.push(`生肖汉字 <span class="summary-num mono">${result.totalZodiac}</span> 个`);
+        sumParts.push(`生肖 <span class="summary-num mono">${result.totalZodiac}</span> 个`);
       }
       if (result.totalWuxing > 0) {
-        sumParts.push(`五行汉字 <span class="summary-num mono">${result.totalWuxing}</span> 个`);
+        sumParts.push(`五行 <span class="summary-num mono">${result.totalWuxing}</span> 个`);
       }
-      summaryText.innerHTML = `共统计 ${sumParts.join('，')}。`;
+      if (result.totalOtherHanzi > 0) {
+        const distinctOther = Object.keys(result.otherCounts).length;
+        sumParts.push(`其他汉字 <span class="summary-num mono">${result.totalOtherHanzi}</span> 个（${distinctOther} 种）`);
+      }
+      summaryText.innerHTML = `小结：共识别出 ${sumParts.join('，')}。`;
 
       if (result.totalDigits > 0) {
         tableWrap.classList.remove('hidden');
@@ -1483,10 +1511,25 @@
         tableWrap.classList.add('hidden');
       }
 
-      if (result.totalZodiac > 0 || result.totalWuxing > 0) {
+      if (result.totalZodiac > 0 || result.totalWuxing > 0 || result.totalOtherHanzi > 0) {
         renderExtraCards(result.zCounts, result.wxCounts);
+        if (result.totalOtherHanzi > 0) {
+          const otherItems = Object.entries(result.otherCounts)
+            .map(([name, count]) => ({ name, count }))
+            .sort((a, b) => b.count - a.count);
+          const otherMax = otherItems[0] ? otherItems[0].count : 0;
+          otherHanziSub.textContent = `共 ${otherItems.length} 种，${result.totalOtherHanzi} 个 · 从多到少排序`;
+          otherHanziChips.innerHTML = otherItems.map(it => {
+            const cls = it.count === otherMax ? 'extra-chip extra-chip-top' : 'extra-chip';
+            return `<span class="${cls}">${it.name}<span class="extra-chip-count">${it.count}次</span></span>`;
+          }).join('');
+          otherHanziCard.classList.remove('hidden');
+        } else {
+          otherHanziCard.classList.add('hidden');
+        }
         extraStatsSection.classList.remove('hidden');
       } else {
+        otherHanziCard.classList.add('hidden');
         extraStatsSection.classList.add('hidden');
       }
 
