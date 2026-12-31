@@ -7,18 +7,18 @@
     <title>六合彩挑碼助手 - Ultra Premium</title>
     <style>
         :root {
-            --primary: #6366f1;
-            --primary-dark: #4f46e5;
-            --bg-gradient: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-            --card-bg: rgba(255, 255, 255, 0.9);
-            --text-main: #1e293b;
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --bg-gradient: linear-gradient(135deg, #f4f6fb 0%, #e8eef8 100%);
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
             --text-muted: #64748b;
             --border: #e2e8f0;
-            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --shadow: 0 20px 45px -18px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
 
-            --red-ball: #ef4444;
-            --blue-ball: #3b82f6;
-            --green-ball: #22c55e;
+            --red-ball: #dc2626;
+            --blue-ball: #2563eb;
+            --green-ball: #65a30d;
         }
 
         * {
@@ -26,32 +26,61 @@
         }
 
         body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
             background: var(--bg-gradient);
             color: var(--text-main);
             margin: 0;
             height: 100vh;
             overflow: hidden;
-            /* No scrollbars */
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 2vh 2vw;
+            padding: 18px 20px;
+            -webkit-font-smoothing: antialiased;
         }
 
         .main-container {
             width: 100%;
-            max-width: 1400px;
+            max-width: 1320px;
             height: 100%;
             background: var(--card-bg);
-            -webkit-backdrop-filter: blur(10px);
-            backdrop-filter: blur(10px);
-            border-radius: 20px;
+            border: 1px solid #e2e8f0;
+            border-radius: 22px;
             box-shadow: var(--shadow);
             display: grid;
-            grid-template-rows: auto 1fr;
+            grid-template-rows: auto auto 1fr;
             overflow: hidden;
             position: relative;
+        }
+
+        .top-accent {
+            height: 4px;
+            background: linear-gradient(90deg, #6366f1 0%, #3b82f6 50%, #10b981 100%);
+        }
+
+        .home-back {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 11px;
+            border-radius: 9999px;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            color: #475569;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            margin-right: 10px;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .home-back:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
         }
 
         @media (max-width: 768px) {
@@ -480,8 +509,12 @@
 <body>
 
     <div class="main-container">
+        <div class="top-accent"></div>
         <div class="header">
-            <h1>挑碼助手 <span>PRO</span></h1>
+            <div class="header-left">
+                <a href="./index.html" class="home-back">‹ 首页</a>
+                <h1>挑碼助手 <span>PRO</span></h1>
+            </div>
             <div class="year-selector">
                 <span>年份</span>
                 <select id="yearSelect" aria-label="選擇年份"></select>

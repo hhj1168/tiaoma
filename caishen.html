@@ -136,6 +136,67 @@
       transition: transform 0.28s ease;
     }
 
+    /* 拜三拜第一视角俯仰/双手合十动画 */
+    .bg-video.bowing-cam {
+      animation: camBow 1.05s cubic-bezier(0.45, 0.05, 0.55, 0.95) 1;
+    }
+
+    @keyframes camBow {
+      0% { transform: scale(1) translateY(0); filter: brightness(1); }
+      42% { transform: scale(1.08) translateY(-14px); filter: brightness(1.12); }
+      70% { transform: scale(1.05) translateY(-8px); filter: brightness(1.08); }
+      100% { transform: scale(1) translateY(0); filter: brightness(1); }
+    }
+
+    .hands-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+
+    .hands-overlay.show {
+      animation: handsBow 1.05s cubic-bezier(0.45, 0.05, 0.55, 0.95) 1;
+    }
+
+    @keyframes handsBow {
+      0% { opacity: 0; transform: translateY(70px) scale(0.82); }
+      25% { opacity: 0.96; transform: translateY(18px) scale(1); }
+      52% { opacity: 1; transform: translateY(-22px) scale(1.14) rotateX(18deg); }
+      78% { opacity: 0.9; transform: translateY(12px) scale(1.02); }
+      100% { opacity: 0; transform: translateY(55px) scale(0.88); }
+    }
+
+    .hands-badge {
+      width: 112px;
+      height: 112px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.32) 0%, rgba(217, 119, 6, 0.14) 55%, transparent 75%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 4px;
+      filter: drop-shadow(0 6px 20px rgba(251, 191, 36, 0.55));
+    }
+
+    .hands-emoji {
+      font-size: 56px;
+      line-height: 1;
+    }
+
+    .hands-count {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fef08a;
+      letter-spacing: 0.12em;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+    }
+
     /* 拜一拜时的轻轻俯身与金光动效 */
     .altar-stage.bowing {
       animation: bowPulse 0.55s ease;
@@ -477,10 +538,18 @@
   </style>
 </head>
 <body>
-  <video class="bg-video" autoplay loop muted playsinline webkit-playsinline>
+  <video id="bgVideo" class="bg-video" autoplay loop muted playsinline webkit-playsinline>
     <source src="./caishen_bg.mp4" type="video/mp4" />
   </video>
   <div class="bg-scrim"></div>
+
+  <!-- 双手合十弯腰拜动画层 -->
+  <div id="handsOverlay" class="hands-overlay" aria-hidden="true">
+    <div class="hands-badge">
+      <span class="hands-emoji">🙏</span>
+      <span id="handsCount" class="hands-count">第 1 拜</span>
+    </div>
+  </div>
 
   <div class="page">
     <header>
@@ -531,16 +600,15 @@
 
       <!-- 交互控制面板 -->
       <section class="control-panel">
-        <!-- 步骤 1 & 2：点香 / 拜三拜 -->
+        <!-- 步骤 1：自动点香亮灯后，一键拜三拜 -->
         <div id="ritualControls">
-          <p id="stepHint" class="step-hint">点击下方按钮，点香亮灯</p>
-          <div id="bowDots" class="bow-dots hidden">
+          <p id="stepHint" class="step-hint">正在为您点香亮灯...</p>
+          <div id="bowDots" class="bow-dots">
             <span class="bow-dot"></span>
             <span class="bow-dot"></span>
             <span class="bow-dot"></span>
           </div>
-          <button id="btnLight" type="button" class="ritual-btn gold">🕯️ 点香亮灯</button>
-          <button id="btnBow" type="button" class="ritual-btn hidden">🙏 拜一拜 (0/3)</button>
+          <button id="btnBow" type="button" class="ritual-btn gold hidden">🙏 诚心三拜</button>
         </div>
 
         <!-- 步骤 3：今日幸运结果 -->
@@ -564,18 +632,20 @@
       { label: '蓝波', cls: 'result-blue' }
     ];
 
+    const bgVideo = document.getElementById('bgVideo');
+    const handsOverlay = document.getElementById('handsOverlay');
+    const handsCount = document.getElementById('handsCount');
     const altarStage = document.getElementById('altarStage');
     const ritualControls = document.getElementById('ritualControls');
     const stepHint = document.getElementById('stepHint');
     const bowDotsWrap = document.getElementById('bowDots');
     const bowDots = bowDotsWrap.querySelectorAll('.bow-dot');
-    const btnLight = document.getElementById('btnLight');
     const btnBow = document.getElementById('btnBow');
     const resultCard = document.getElementById('resultCard');
     const resultLabel = document.getElementById('resultLabel');
     const resultPill = document.getElementById('resultPill');
 
-    let bowCount = 0;
+    let isBowing = false;
     let hasCompleted = false;
 
     function pickOneLucky() {
@@ -602,40 +672,47 @@
       resultCard.classList.remove('hidden');
     }
 
-    // 点击点香（同时亮小灯 + 起缭绕香烟）
-    btnLight.addEventListener('click', () => {
-      if (hasCompleted) return;
-      altarStage.classList.add('lit');
-      btnLight.classList.add('hidden');
-      bowDotsWrap.classList.remove('hidden');
-      btnBow.classList.remove('hidden');
-      stepHint.textContent = '香已点燃，请诚心拜三拜';
-      if (navigator.vibrate) navigator.vibrate(40);
-    });
-
-    // 拜三拜（点击 3 次，每次打开页面限一次）
-    btnBow.addEventListener('click', () => {
-      if (hasCompleted || bowCount >= 3) return;
-      bowCount++;
-      if (bowDots[bowCount - 1]) bowDots[bowCount - 1].classList.add('done');
+    function playOneBow(index) {
+      handsCount.textContent = `第 ${index} 拜`;
+      if (bowDots[index - 1]) bowDots[index - 1].classList.add('done');
 
       altarStage.classList.remove('bowing');
+      bgVideo.classList.remove('bowing-cam');
+      handsOverlay.classList.remove('show');
       void altarStage.offsetWidth;
       altarStage.classList.add('bowing');
+      bgVideo.classList.add('bowing-cam');
+      handsOverlay.classList.add('show');
 
-      if (navigator.vibrate) navigator.vibrate(50);
+      stepHint.textContent = `诚心第 ${index} 拜...`;
+      if (navigator.vibrate) navigator.vibrate(45);
+    }
 
-      if (bowCount < 3) {
-        btnBow.textContent = `🙏 拜一拜 (${bowCount}/3)`;
-        stepHint.textContent = `已敬拜 ${bowCount} 次，还需再拜 ${3 - bowCount} 次`;
-      } else {
-        btnBow.disabled = true;
-        btnBow.textContent = '✨ 礼成祈福中...';
-        stepHint.textContent = '诚心礼成，正在为您呈上幸运签...';
+    // 页面打开后自动点香亮灯
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        altarStage.classList.add('lit');
         setTimeout(() => {
-          showResult(pickOneLucky());
-        }, 650);
-      }
+          stepHint.textContent = '香灯已燃，点击一次诚心三拜';
+          btnBow.classList.remove('hidden');
+        }, 550);
+      }, 350);
+    });
+
+    // 点击一次按钮，自动连续完成三拜动画
+    btnBow.addEventListener('click', () => {
+      if (hasCompleted || isBowing) return;
+      isBowing = true;
+      btnBow.disabled = true;
+      btnBow.textContent = '🙏 诚心三拜中...';
+
+      playOneBow(1);
+      setTimeout(() => playOneBow(2), 1150);
+      setTimeout(() => playOneBow(3), 2300);
+      setTimeout(() => {
+        stepHint.textContent = '三拜礼成，正在呈上幸运签...';
+        showResult(pickOneLucky());
+      }, 3550);
     });
   </script>
 </body>
