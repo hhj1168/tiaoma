@@ -486,10 +486,10 @@
       letter-spacing: 0.02em;
     }
 
-    /* 双层号码+五行胶囊（inline-block + 精确 line-height，保证截图居中） */
+    /* 双层号码+生肖五行胶囊（inline-block + 精确 line-height，保证截图居中） */
     .ball-tile {
       display: inline-block;
-      width: 36px;
+      width: 42px;
       text-align: center;
       border-radius: 8px;
       overflow: hidden;
@@ -1596,10 +1596,11 @@
           const wrap = document.createElement('div');
           wrap.className = 'badge-wrap';
           for (const n of group.nums) {
+            const z = getBallZodiac(n, currentLunarYear);
             const wx = getBallWuxing(n, currentLunarYear);
             const tile = document.createElement('span');
             tile.className = `ball-tile ${getWaveClass(n, 'badge')}`;
-            tile.innerHTML = `<span class="ball-tile-num">${n}</span><span class="ball-tile-wx ${getWaveClass(n, 'text')}">${wx}</span>`;
+            tile.innerHTML = `<span class="ball-tile-num">${n}</span><span class="ball-tile-wx ${getWaveClass(n, 'text')}">${z}${wx}</span>`;
             wrap.appendChild(tile);
           }
           tdNums.appendChild(wrap);
@@ -1608,9 +1609,10 @@
           wrap.className = 'text-wrap mono';
           wrap.innerHTML = group.nums
             .map(n => {
+              const z = getBallZodiac(n, currentLunarYear);
               const wx = getBallWuxing(n, currentLunarYear);
               const waveTextClass = getWaveClass(n, 'text');
-              return `<span class="${waveTextClass}">${n}</span><span class="${waveTextClass}" style="font-size:11px;font-weight:700;margin-left:1px;">${wx}</span>`;
+              return `<span class="${waveTextClass}">${n}</span><span class="${waveTextClass}" style="font-size:11px;font-weight:700;margin-left:1px;">${z}${wx}</span>`;
             })
             .join('<span class="text-sep">、</span>');
           tdNums.appendChild(wrap);
