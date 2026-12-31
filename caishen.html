@@ -486,7 +486,7 @@
     <header>
       <div class="top-bar">
         <a href="./index.html" class="back-btn">‹ 返回首页</a>
-        <span class="daily-tag">每日一拜 · 诚心祈福</span>
+        <span class="daily-tag">诚心祈福 · 财运亨通</span>
       </div>
       <div class="hero-title">
         <h1>五路财神赐福</h1>
@@ -547,7 +547,7 @@
         <div id="resultCard" class="result-card hidden">
           <div id="resultLabel" class="result-label">今日财神赐福</div>
           <div id="resultPill" class="result-pill result-gold">—</div>
-          <p id="resultNote" class="result-note">今日已诚心敬拜，明日 00:00 后可再次祈福。</p>
+          <p id="resultNote" class="result-note">诚心已达，刷新或重新打开页面可再次祈福。</p>
           <a href="./index.html" class="home-link-btn">返回工具箱</a>
         </div>
       </section>
@@ -576,60 +576,35 @@
     const resultPill = document.getElementById('resultPill');
 
     let bowCount = 0;
-
-    function getTodayStr() {
-      const d = new Date();
-      const pad = n => String(n).padStart(2, '0');
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    }
+    let hasCompleted = false;
 
     function pickOneLucky() {
       const category = Math.floor(Math.random() * 3);
       if (category === 0) {
         const z = ZODIACS[Math.floor(Math.random() * ZODIACS.length)];
-        return { date: getTodayStr(), type: '幸运生肖', value: z, cls: 'result-gold' };
+        return { type: '幸运生肖', value: z, cls: 'result-gold' };
       }
       if (category === 1) {
         const w = WUXING[Math.floor(Math.random() * WUXING.length)];
-        return { date: getTodayStr(), type: '幸运五行', value: w, cls: 'result-gold' };
+        return { type: '幸运五行', value: w, cls: 'result-gold' };
       }
       const wave = WAVES[Math.floor(Math.random() * WAVES.length)];
-      return { date: getTodayStr(), type: '幸运波色', value: wave.label, cls: wave.cls };
+      return { type: '幸运波色', value: wave.label, cls: wave.cls };
     }
 
     function showResult(record) {
+      hasCompleted = true;
       altarStage.classList.add('lit');
       ritualControls.classList.add('hidden');
-      resultLabel.textContent = `今日${record.type}`;
+      resultLabel.textContent = `本次${record.type}`;
       resultPill.textContent = record.value;
       resultPill.className = `result-pill ${record.cls || 'result-gold'}`;
       resultCard.classList.remove('hidden');
     }
 
-    function loadTodayRecord() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (parsed && parsed.date === getTodayStr()) return parsed;
-      } catch {}
-      return null;
-    }
-
-    function saveTodayRecord(record) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
-      } catch {}
-    }
-
-    // 页面加载时检查今天是否已经拜过
-    const existing = loadTodayRecord();
-    if (existing) {
-      showResult(existing);
-    }
-
     // 点击点香（同时亮小灯 + 起缭绕香烟）
     btnLight.addEventListener('click', () => {
+      if (hasCompleted) return;
       altarStage.classList.add('lit');
       btnLight.classList.add('hidden');
       bowDotsWrap.classList.remove('hidden');
@@ -638,9 +613,9 @@
       if (navigator.vibrate) navigator.vibrate(40);
     });
 
-    // 拜三拜（点击 3 次）
+    // 拜三拜（点击 3 次，每次打开页面限一次）
     btnBow.addEventListener('click', () => {
-      if (bowCount >= 3) return;
+      if (hasCompleted || bowCount >= 3) return;
       bowCount++;
       if (bowDots[bowCount - 1]) bowDots[bowCount - 1].classList.add('done');
 
@@ -656,11 +631,9 @@
       } else {
         btnBow.disabled = true;
         btnBow.textContent = '✨ 礼成祈福中...';
-        stepHint.textContent = '诚心礼成，正在为您呈上今日幸运...';
+        stepHint.textContent = '诚心礼成，正在为您呈上幸运签...';
         setTimeout(() => {
-          const record = pickOneLucky();
-          saveTodayRecord(record);
-          showResult(record);
+          showResult(pickOneLucky());
         }, 650);
       }
     });
