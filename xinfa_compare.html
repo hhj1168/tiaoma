@@ -635,6 +635,7 @@
         currentLunarYear = parseInt(e.target.value, 10);
         buildDataMap(currentLunarYear);
         processInput();
+        if (typeof init49Grid === 'function') init49Grid();
       });
     }
     buildDataMap(currentLunarYear);
