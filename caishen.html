@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>五路财神 · 诚心求财</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow-x: hidden;
+      background: #1a0b08;
+      color: #fef3c7;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 全屏动态视频背景 */
+    .bg-video {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      background: #1a0b08;
+    }
+
+    /* 柔和暗金渐变遮罩，确保文字和香炉清晰 */
+    .bg-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(
+        180deg,
+        rgba(20, 6, 4, 0.45) 0%,
+        rgba(20, 6, 4, 0.18) 38%,
+        rgba(20, 6, 4, 0.58) 72%,
+        rgba(15, 4, 2, 0.88) 100%
+      );
+      pointer-events: none;
+    }
+
+    .page {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    }
+
+    /* 顶部导航 */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 13px;
+      border-radius: 9999px;
+      background: rgba(20, 6, 4, 0.52);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .daily-tag {
+      font-size: 11px;
+      padding: 5px 11px;
+      border-radius: 9999px;
+      background: rgba(120, 24, 16, 0.55);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: #fcd34d;
+      letter-spacing: 0.04em;
+    }
+
+    .hero-title {
+      text-align: center;
+      margin-top: 10px;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
+    }
+
+    .hero-title h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      background: linear-gradient(180deg, #fffbeb 0%, #fbbf24 65%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-title p {
+      margin: 5px 0 0;
+      font-size: 12px;
+      color: rgba(254, 243, 199, 0.85);
+      letter-spacing: 0.06em;
+    }
+
+    /* 底部香案交互区 */
+    .altar-wrap {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .altar-stage {
+      position: relative;
+      width: 280px;
+      height: 150px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      transition: transform 0.28s ease;
+    }
+
+    /* 拜一拜时的轻轻俯身与金光动效 */
+    .altar-stage.bowing {
+      animation: bowPulse 0.55s ease;
+    }
+
+    @keyframes bowPulse {
+      0% { transform: scale(1) translateY(0); filter: brightness(1); }
+      45% { transform: scale(0.95) translateY(8px); filter: brightness(1.3); }
+      100% { transform: scale(1) translateY(0); filter: brightness(1); }
+    }
+
+    /* 小灯（默认暗，点香后点亮） */
+    .lamp {
+      position: absolute;
+      bottom: 12px;
+      width: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .lamp-left { left: 18px; }
+    .lamp-right { right: 18px; }
+
+    .lamp-glow {
+      position: absolute;
+      top: -22px;
+      width: 72px;
+      height: 72px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.65) 0%, rgba(245, 158, 11, 0.22) 45%, transparent 72%);
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      pointer-events: none;
+    }
+
+    .lamp-flame {
+      width: 12px;
+      height: 20px;
+      border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+      background: radial-gradient(circle at 50% 70%, #ffffff 0%, #fde047 35%, #f97316 80%, transparent 100%);
+      opacity: 0;
+      transform-origin: bottom center;
+      transition: opacity 0.5s ease;
+      margin-bottom: -2px;
+    }
+
+    .lamp-body {
+      width: 24px;
+      height: 36px;
+      border-radius: 8px 8px 4px 4px;
+      background: linear-gradient(180deg, #991b1b 0%, #7f1d1d 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .lamp-base {
+      width: 34px;
+      height: 7px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #92400e, #fbbf24, #92400e);
+      margin-top: -1px;
+    }
+
+    .lit .lamp-glow {
+      opacity: 1;
+      animation: glowBreath 2.2s ease-in-out infinite;
+    }
+
+    .lit .lamp-flame {
+      opacity: 1;
+      animation: flameFlicker 1.1s ease-in-out infinite alternate;
+    }
+
+    @keyframes flameFlicker {
+      0% { transform: scale(0.95, 0.96) rotate(-2deg); }
+      100% { transform: scale(1.06, 1.08) rotate(2deg); }
+    }
+
+    @keyframes glowBreath {
+      0%, 100% { transform: scale(0.96); opacity: 0.85; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+
+    /* 香炉与三柱香 */
+    .burner-group {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .incense-sticks {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 11px;
+      height: 44px;
+      margin-bottom: -4px;
+    }
+
+    .stick {
+      position: relative;
+      width: 3px;
+      height: 42px;
+      background: linear-gradient(180deg, #a16207 0%, #713f12 100%);
+      border-radius: 2px;
+    }
+
+    .stick:nth-child(1) { transform: rotate(-6deg); height: 38px; }
+    .stick:nth-child(3) { transform: rotate(6deg); height: 38px; }
+
+    .ember {
+      position: absolute;
+      top: -3px;
+      left: -2px;
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: #ef4444;
+      box-shadow: 0 0 8px 2px rgba(249, 115, 22, 0.9);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .lit .ember {
+      opacity: 1;
+      animation: emberPulse 1.4s ease-in-out infinite alternate;
+    }
+
+    @keyframes emberPulse {
+      from { transform: scale(0.9); opacity: 0.85; }
+      to { transform: scale(1.2); opacity: 1; }
+    }
+
+    /* 袅袅青烟 */
+    .smoke-layer {
+      position: absolute;
+      top: -78px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90px;
+      height: 82px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.7s ease;
+    }
+
+    .lit .smoke-layer {
+      opacity: 1;
+    }
+
+    .smoke-wisp {
+      position: absolute;
+      bottom: 0;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(255, 251, 235, 0.55) 0%, rgba(255, 251, 235, 0) 70%);
+      filter: blur(2px);
+      animation: smokeRise 3.8s ease-out infinite;
+    }
+
+    .smoke-wisp:nth-child(1) { left: 24px; animation-delay: 0s; }
+    .smoke-wisp:nth-child(2) { left: 38px; animation-delay: 1.1s; }
+    .smoke-wisp:nth-child(3) { left: 52px; animation-delay: 2.2s; }
+    .smoke-wisp:nth-child(4) { left: 32px; animation-delay: 2.8s; }
+    .smoke-wisp:nth-child(5) { left: 46px; animation-delay: 1.7s; }
+
+    @keyframes smokeRise {
+      0% { transform: translate(0, 0) scale(0.7); opacity: 0; }
+      18% { opacity: 0.65; }
+      55% { transform: translate(-8px, -42px) scale(1.8); opacity: 0.4; }
+      100% { transform: translate(10px, -84px) scale(2.8); opacity: 0; }
+    }
+
+    .burner {
+      width: 86px;
+      height: 36px;
+      border-radius: 8px 8px 28px 28px;
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 55%, #78350f 100%);
+      border: 1.5px solid #fde68a;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), inset 0 2px 6px rgba(255, 251, 235, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fef3c7;
+      letter-spacing: 0.1em;
+    }
+
+    .burner-rim {
+      width: 96px;
+      height: 8px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #92400e, #fde68a, #92400e);
+      margin-bottom: -2px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* 操作面板 */
+    .control-panel {
+      width: 100%;
+      background: rgba(28, 8, 6, 0.72);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 20px;
+      padding: 18px 18px 20px;
+      text-align: center;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .step-hint {
+      font-size: 13px;
+      color: #fde68a;
+      margin: 0 0 14px;
+      letter-spacing: 0.04em;
+    }
+
+    .bow-dots {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .bow-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(251, 191, 36, 0.65);
+      background: transparent;
+      transition: background-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .bow-dot.done {
+      background: #fbbf24;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.85);
+      transform: scale(1.15);
+    }
+
+    .ritual-btn {
+      width: 100%;
+      padding: 13px 20px;
+      border-radius: 14px;
+      border: 1px solid #fde68a;
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 50%, #991b1b 100%);
+      color: #fffbeb;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(220, 38, 38, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      transition: transform 0.15s ease, opacity 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .ritual-btn:active {
+      transform: scale(0.97);
+    }
+
+    .ritual-btn.gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 55%, #b45309 100%);
+      box-shadow: 0 6px 22px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 幸运签文结果卡片 */
+    .result-card {
+      padding: 14px 12px 6px;
+    }
+
+    .result-label {
+      font-size: 12px;
+      color: #fcd34d;
+      letter-spacing: 0.12em;
+      margin-bottom: 10px;
+    }
+
+    .result-pill {
+      display: inline-block;
+      padding: 14px 34px;
+      border-radius: 16px;
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      border: 2px solid #fde68a;
+      box-shadow: 0 8px 26px rgba(251, 191, 36, 0.35);
+      margin-bottom: 12px;
+    }
+
+    .result-red {
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      color: #fff1f2;
+    }
+
+    .result-green {
+      background: linear-gradient(135deg, #65a30d, #3f6212);
+      color: #f7fee7;
+    }
+
+    .result-blue {
+      background: linear-gradient(135deg, #2563eb, #1e3a8a);
+      color: #eff6ff;
+    }
+
+    .result-gold {
+      background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%);
+      color: #451a03;
+    }
+
+    .result-note {
+      font-size: 12px;
+      color: rgba(254, 243, 199, 0.78);
+      line-height: 1.5;
+      margin: 4px 0 0;
+    }
+
+    .home-link-btn {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 8px 20px;
+      border-radius: 9999px;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+<body>
+  <video class="bg-video" autoplay loop muted playsinline webkit-playsinline>
+    <source src="./caishen_bg.mp4" type="video/mp4" />
+  </video>
+  <div class="bg-scrim"></div>
+
+  <div class="page">
+    <header>
+      <div class="top-bar">
+        <a href="./index.html" class="back-btn">‹ 返回首页</a>
+        <span class="daily-tag">每日一拜 · 诚心祈福</span>
+      </div>
+      <div class="hero-title">
+        <h1>五路财神赐福</h1>
+        <p>点香亮灯 · 诚心三拜 · 祈今日幸运</p>
+      </div>
+    </header>
+
+    <main class="altar-wrap">
+      <!-- 香炉与两侧小灯 -->
+      <div id="altarStage" class="altar-stage">
+        <div class="lamp lamp-left">
+          <div class="lamp-glow"></div>
+          <div class="lamp-flame"></div>
+          <div class="lamp-body"></div>
+          <div class="lamp-base"></div>
+        </div>
+
+        <div class="burner-group">
+          <div class="smoke-layer" aria-hidden="true">
+            <span class="smoke-wisp"></span>
+            <span class="smoke-wisp"></span>
+            <span class="smoke-wisp"></span>
+            <span class="smoke-wisp"></span>
+            <span class="smoke-wisp"></span>
+          </div>
+          <div class="incense-sticks">
+            <div class="stick"><span class="ember"></span></div>
+            <div class="stick"><span class="ember"></span></div>
+            <div class="stick"><span class="ember"></span></div>
+          </div>
+          <div class="burner-rim"></div>
+          <div class="burner">招财</div>
+        </div>
+
+        <div class="lamp lamp-right">
+          <div class="lamp-glow"></div>
+          <div class="lamp-flame"></div>
+          <div class="lamp-body"></div>
+          <div class="lamp-base"></div>
+        </div>
+      </div>
+
+      <!-- 交互控制面板 -->
+      <section class="control-panel">
+        <!-- 步骤 1 & 2：点香 / 拜三拜 -->
+        <div id="ritualControls">
+          <p id="stepHint" class="step-hint">点击下方按钮，点香亮灯</p>
+          <div id="bowDots" class="bow-dots hidden">
+            <span class="bow-dot"></span>
+            <span class="bow-dot"></span>
+            <span class="bow-dot"></span>
+          </div>
+          <button id="btnLight" type="button" class="ritual-btn gold">🕯️ 点香亮灯</button>
+          <button id="btnBow" type="button" class="ritual-btn hidden">🙏 拜一拜 (0/3)</button>
+        </div>
+
+        <!-- 步骤 3：今日幸运结果 -->
+        <div id="resultCard" class="result-card hidden">
+          <div id="resultLabel" class="result-label">今日财神赐福</div>
+          <div id="resultPill" class="result-pill result-gold">—</div>
+          <p id="resultNote" class="result-note">今日已诚心敬拜，明日 00:00 后可再次祈福。</p>
+          <a href="./index.html" class="home-link-btn">返回工具箱</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'caishen_daily_v1';
+    const ZODIACS = ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'];
+    const WUXING = ['金', '木', '水', '火', '土'];
+    const WAVES = [
+      { label: '红波', cls: 'result-red' },
+      { label: '绿波', cls: 'result-green' },
+      { label: '蓝波', cls: 'result-blue' }
+    ];
+
+    const altarStage = document.getElementById('altarStage');
+    const ritualControls = document.getElementById('ritualControls');
+    const stepHint = document.getElementById('stepHint');
+    const bowDotsWrap = document.getElementById('bowDots');
+    const bowDots = bowDotsWrap.querySelectorAll('.bow-dot');
+    const btnLight = document.getElementById('btnLight');
+    const btnBow = document.getElementById('btnBow');
+    const resultCard = document.getElementById('resultCard');
+    const resultLabel = document.getElementById('resultLabel');
+    const resultPill = document.getElementById('resultPill');
+
+    let bowCount = 0;
+
+    function getTodayStr() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function pickOneLucky() {
+      const category = Math.floor(Math.random() * 3);
+      if (category === 0) {
+        const z = ZODIACS[Math.floor(Math.random() * ZODIACS.length)];
+        return { date: getTodayStr(), type: '幸运生肖', value: z, cls: 'result-gold' };
+      }
+      if (category === 1) {
+        const w = WUXING[Math.floor(Math.random() * WUXING.length)];
+        return { date: getTodayStr(), type: '幸运五行', value: w, cls: 'result-gold' };
+      }
+      const wave = WAVES[Math.floor(Math.random() * WAVES.length)];
+      return { date: getTodayStr(), type: '幸运波色', value: wave.label, cls: wave.cls };
+    }
+
+    function showResult(record) {
+      altarStage.classList.add('lit');
+      ritualControls.classList.add('hidden');
+      resultLabel.textContent = `今日${record.type}`;
+      resultPill.textContent = record.value;
+      resultPill.className = `result-pill ${record.cls || 'result-gold'}`;
+      resultCard.classList.remove('hidden');
+    }
+
+    function loadTodayRecord() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.date === getTodayStr()) return parsed;
+      } catch {}
+      return null;
+    }
+
+    function saveTodayRecord(record) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
+      } catch {}
+    }
+
+    // 页面加载时检查今天是否已经拜过
+    const existing = loadTodayRecord();
+    if (existing) {
+      showResult(existing);
+    }
+
+    // 点击点香（同时亮小灯 + 起缭绕香烟）
+    btnLight.addEventListener('click', () => {
+      altarStage.classList.add('lit');
+      btnLight.classList.add('hidden');
+      bowDotsWrap.classList.remove('hidden');
+      btnBow.classList.remove('hidden');
+      stepHint.textContent = '香已点燃，请诚心拜三拜';
+      if (navigator.vibrate) navigator.vibrate(40);
+    });
+
+    // 拜三拜（点击 3 次）
+    btnBow.addEventListener('click', () => {
+      if (bowCount >= 3) return;
+      bowCount++;
+      if (bowDots[bowCount - 1]) bowDots[bowCount - 1].classList.add('done');
+
+      altarStage.classList.remove('bowing');
+      void altarStage.offsetWidth;
+      altarStage.classList.add('bowing');
+
+      if (navigator.vibrate) navigator.vibrate(50);
+
+      if (bowCount < 3) {
+        btnBow.textContent = `🙏 拜一拜 (${bowCount}/3)`;
+        stepHint.textContent = `已敬拜 ${bowCount} 次，还需再拜 ${3 - bowCount} 次`;
+      } else {
+        btnBow.disabled = true;
+        btnBow.textContent = '✨ 礼成祈福中...';
+        stepHint.textContent = '诚心礼成，正在为您呈上今日幸运...';
+        setTimeout(() => {
+          const record = pickOneLucky();
+          saveTodayRecord(record);
+          showResult(record);
+        }, 650);
+      }
+    });
+  </script>
+</body>
+</html>
